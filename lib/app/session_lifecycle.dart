@@ -3,6 +3,8 @@ import 'package:xmu_rollcall/features/lectures/lecture_requirement_provider.dart
 import 'package:xmu_rollcall/features/classrooms/classroom_providers.dart';
 import 'package:xmu_rollcall/features/campus_card/electricity_provider.dart';
 import 'package:xmu_rollcall/features/campus_card/campus_card_providers.dart';
+import 'package:xmu_rollcall/core/cache/cache_invalidation.dart';
+import 'package:xmu_rollcall/core/cache/cache_registry.dart';
 import 'package:xmu_rollcall/core/cache/remote_course_cache.dart';
 import 'package:xmu_rollcall/features/logistics/logistics_provider.dart';
 import 'package:xmu_rollcall/core/cache/cache_revisions.dart';
@@ -41,6 +43,10 @@ void invalidateOwnerRemoteMemory(Ref ref) {
 Future<void> clearRemoteCourseData(WidgetRef ref) async {
   await clearRemoteCourseCache();
   if (!ref.context.mounted) return;
+  ref.read(cacheInvalidationBusProvider).emit(
+    CacheInvalidationEvent.explicitClearAll(),
+  );
+  ref.read(cacheTelemetryProvider).reset();
   ref.invalidate(logisticsProvider);
   ref.invalidate(campusCardInfoProvider);
   ref.invalidate(classroomProvider);
