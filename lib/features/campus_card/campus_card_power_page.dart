@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xmu_rollcall/app/app_hierarchy_choice_page.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/core/cache/feature_session_cache.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
+import 'campus_card_client.dart';
 import 'campus_card_providers.dart';
 import 'campus_card_page_session.dart';
 import 'campus_card_forms.dart';
@@ -63,17 +65,54 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
     }
     await loadChoices();
   });
+  static const _dirTtl = Duration(minutes: 30);
+
+  Future<List<CardChoice>> _cachedDir(
+    String key,
+    Future<List<CardChoice>> Function(CampusCardClient c) fetcher,
+  ) async {
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached = cache.get<List<CardChoice>>(key);
+    if (cached != null) {
+      if (!cache.isFresh(key, _dirTtl)) {
+        unawaited(() async {
+          try {
+            final fresh =
+                await ref.read(campusCardInfoProvider.notifier).run(fetcher);
+            if (current) ref.read(featureSessionCacheProvider).put(key, fresh);
+          } catch (_) {
+            // Keep cached directory on silent background refresh failure.
+          }
+        }());
+      }
+      return cached.data;
+    }
+    final fresh = await ref.read(campusCardInfoProvider.notifier).run(fetcher);
+    if (current) ref.read(featureSessionCacheProvider).put(key, fresh);
+    return fresh;
+  }
+
+  Future<List<CardChoice>> _electricApplications() =>
+      _cachedDir('card:elec:apps', (c) => c.electricApplications());
+
+  Future<List<CardChoice>> _electricAreas(CardChoice app) =>
+      _cachedDir('card:elec:areas:${app.id}', (c) => c.electricAreas(app));
+
+  Future<List<CardChoice>> _electricBuildings(
+    CardChoice app,
+    CardChoice targetArea,
+  ) => _cachedDir(
+    'card:elec:buildings:${app.id}:${targetArea.id}',
+    (c) => c.electricBuildings(app, targetArea),
+  );
+
   Future<void> loadChoices() async {
-    final result = await ref
-        .read(campusCardInfoProvider.notifier)
-        .run((c) => c.electricApplications());
+    final result = await _electricApplications();
     if (!current) return;
     applications = result;
     if (result.length == 1) {
       application = result.single;
-      final values = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricAreas(application!));
+      final values = await _electricAreas(application!);
       if (!current) return;
       areas = values;
     }
@@ -84,9 +123,7 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
     await perform(() async {
       await loadChoices();
       if (!current || application == null || area == null) return;
-      final values = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricBuildings(application!, area!));
+      final values = await _electricBuildings(application!, area!);
       if (current) buildings = values;
     });
   }
@@ -117,9 +154,7 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
       resolved = null;
     });
     await perform(() async {
-      final values = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricAreas(selected));
+      final values = await _electricAreas(selected);
       if (current) areas = values;
     });
   }
@@ -134,9 +169,7 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
       resolved = null;
     });
     await perform(() async {
-      final values = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricBuildings(application!, selected));
+      final values = await _electricBuildings(application!, selected);
       if (current) buildings = values;
     });
   }
@@ -206,13 +239,9 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
       resolved = checked;
       saved[kind] = checked;
       // Reload dependent choices so editing a reused room uses the same picker.
-      areas = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricAreas(application!));
+      areas = await _electricAreas(application!);
       if (!current) return;
-      buildings = await ref
-          .read(campusCardInfoProvider.notifier)
-          .run((c) => c.electricBuildings(application!, area!));
+      buildings = await _electricBuildings(application!, area!);
     });
     if (mounted && current && error == null && resolved != null) {
       await AppPageRoutes.push<void>(
@@ -226,7 +255,7 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
   Widget build(BuildContext context) {
     watchSession();
     final readings = ref.watch(electricityProvider);
-    final electricity = readings.isReloading ? null : readings.valueOrNull;
+    final electricity = readings.valueOrNull;
     final canPay = campusCardCanPayOn(Theme.of(context).platform);
     return SubpageScaffold(
       title: '宿舍电费',

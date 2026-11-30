@@ -4,9 +4,8 @@ import 'package:xmu_rollcall/features/schedule/academic_schedule.dart';
 import 'campus_search_index.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
-import 'package:xmu_rollcall/app/app_toast.dart';
+import 'package:xmu_rollcall/features/browser/campus_website.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'package:xmu_rollcall/features/auth/auth_controller.dart';
@@ -33,17 +32,11 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
   Future<void> _open(CampusSearchEntry entry, {bool help = false}) async {
     FocusScope.of(context).unfocus();
     if (entry.url != null) {
-      try {
-        if (!await launchUrl(
-              Uri.parse(entry.url!),
-              mode: LaunchMode.externalApplication,
-            ) &&
-            mounted) {
-          AppToast.show(context, '无法打开，请检查浏览器');
-        }
-      } catch (_) {
-        if (mounted) AppToast.show(context, '无法打开官方页面');
-      }
+      await openCampusWebsite(
+        context,
+        title: entry.title,
+        url: Uri.parse(entry.url!),
+      );
     } else if (entry.page != null) {
       unawaited(
         AppPageRoutes.push(
@@ -89,7 +82,7 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
     final q = _query.text.trim();
     final wantsHelp = q.contains(RegExp('怎么|如何|说明|帮助'));
     final features = campusSearchFeatures(scope);
-    const guides = campusSearchGuides;
+    final guides = campusSearchGuides;
     final matchedFeatures = features
         .where(
           (e) => campusSearchMatches(
@@ -197,6 +190,8 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
                                   '学年校历',
                                   '考试安排',
                                   'GPA 计算器',
+                                  '培养完成情况',
+                                  '厦大指南',
                                 ])
                                   matchedFeatures.firstWhere(
                                     (e) => e.title == title,
@@ -238,7 +233,7 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
                       ),
                   ]),
                   if (q.isNotEmpty)
-                    section('校园官方指南', matchedGuides.map(entry).toList()),
+                    section('校园知识与办事', matchedGuides.map(entry).toList()),
                   if (q.isNotEmpty &&
                       matchedFeatures.isEmpty &&
                       matchedGuides.isEmpty &&
@@ -248,17 +243,18 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
                       padding: EdgeInsets.all(32),
                       child: Text('没有找到结果，试试功能名称或关键词'),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Text(
-                      q.isEmpty ? '个人内容按当前账号显示' : '校园办事以官方页面的适用范围和最新说明为准。',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: p.muted,
+                  if (q.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        '个人内容按当前账号显示',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          color: p.muted,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

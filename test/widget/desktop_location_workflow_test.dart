@@ -84,6 +84,71 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  for (final width in [384.0, 960.0]) {
+    testWidgets(
+      'location inspection selection ends when inspector closes width=$width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              courseRoomsProvider.overrideWithValue(const ['学武楼A404']),
+              campusCachedDataProvider.overrideWith(
+                (ref) async => const CampusCachedData(),
+              ),
+              preferredCampusProvider.overrideWithValue(Campus.xiangan),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const SavedLocationsPage(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final row = find.byKey(const ValueKey('managed-room-学武楼'));
+        Color? rowColor() =>
+            (tester
+                        .widget<DecoratedBox>(
+                          find
+                              .ancestor(
+                                of: row,
+                                matching: find.byType(DecoratedBox),
+                              )
+                              .first,
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color;
+        expect(rowColor(), Colors.transparent);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        if (width >= 748) {
+          expect(rowColor(), isNot(Colors.transparent));
+          await tester.tap(find.byTooltip('关闭地点详情'));
+        } else {
+          await tester.tap(find.byTooltip('返回'));
+        }
+        await tester.pumpAndSettle();
+        expect(rowColor(), Colors.transparent);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        if (width < 748) {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(rowColor(), Colors.transparent);
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
+  }
   testWidgets('mobile campus uses shared menu and keeps explicit selection', (
     tester,
   ) async {
@@ -139,7 +204,10 @@ void main() {
     expect(tester.getSize(trigger).height, 48);
     expect(tester.getSize(trigger).width, lessThan(120));
     expect(tester.getRect(trigger).right, closeTo(376, .1));
-    expect(tester.widget<AppToolbarChoice<Campus>>(trigger).alignMenuEnd, isTrue);
+    expect(
+      tester.widget<AppToolbarChoice<Campus>>(trigger).alignMenuEnd,
+      isTrue,
+    );
     expect(find.byType(AppSelectTrigger), findsNothing);
     await capture('list');
     await tester.tap(find.byKey(const ValueKey('managed-room-学武楼')));

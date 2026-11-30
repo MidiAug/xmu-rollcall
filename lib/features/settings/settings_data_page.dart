@@ -35,6 +35,7 @@ import 'package:xmu_rollcall/features/assist/assist_controller.dart';
 import 'package:xmu_rollcall/features/monitor/monitor_controller.dart';
 import 'package:xmu_rollcall/features/rollcall/rollcall_providers.dart';
 import 'package:xmu_rollcall/features/rollcall/desktop_qr_preview.dart';
+import 'package:xmu_rollcall/features/lifestyle/card_capture_page.dart';
 import 'package:xmu_rollcall/features/update/update_preview_page.dart';
 
 /// 我的 → 数据与诊断。
@@ -160,6 +161,22 @@ class SettingsDataPage extends ConsumerWidget {
                 const _ExportLogsRow(),
               ],
             ),
+            if (kDebugMode)
+              SettingsSection(
+                header: '开发采集',
+                children: [
+                  SettingsRow(
+                    leading: const Icon(AppIcons.serviceCard),
+                    title: '校园卡数据采集',
+                    subtitle: '连接校园网后采集配置与只读接口，保存到本机',
+                    trailing: Icon(AppIcons.right, size: 18, color: p.muted),
+                    onTap: () => AppPageRoutes.push(
+                      context,
+                      const CardCapturePage(),
+                    ),
+                  ),
+                ],
+              ),
             if (kDebugMode)
               SettingsSection(
                 header: '开发预览',

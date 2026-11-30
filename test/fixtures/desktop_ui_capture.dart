@@ -13,6 +13,8 @@ bool get isDesktopUiCaptureEnabled =>
 /// Optional local renders, with real fonts; generated PNGs stay out of Git.
 Future<void> loadDesktopUiCaptureFonts() async {
   if (!isDesktopUiCaptureEnabled) return;
+  // Include production Cupertino icons as well as text and Material icons.
+  await loadDesktopPreviewFonts();
   final iconFont =
       Platform.environment['DESKTOP_UI_ICONS'] ??
       resolveFlutterMaterialIconsFontPath();

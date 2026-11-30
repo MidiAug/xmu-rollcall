@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/core/cache/feature_session_cache.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'campus_card_providers.dart';
 import 'campus_card_page_session.dart';
@@ -15,24 +16,52 @@ class CampusCardDetailPage extends ConsumerStatefulWidget {
 
 class _CampusCardDetailPageState extends ConsumerState<CampusCardDetailPage>
     with CampusCardPageSession<CampusCardDetailPage> {
+  static const _accountsCacheKey = 'card:accounts';
+  static const _accountsTtl = Duration(minutes: 5);
+
   List<({String name, double balance})> accounts = [];
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached =
+        cache.get<List<({String name, double balance})>>(_accountsCacheKey);
+    if (cached != null) {
+      accounts = cached.data;
+      if (!cache.isFresh(_accountsCacheKey, _accountsTtl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final data = await ref
+          .read(campusCardInfoProvider.notifier)
+          .run((c) => c.accounts());
+      if (!current) return;
+      ref.read(featureSessionCacheProvider).put(_accountsCacheKey, data);
+      setState(() => accounts = data);
+    } catch (_) {
+      // Keep cached accounts on background refresh failure.
+    }
   }
 
   Future<void> load() => perform(() async {
     final data = await ref
         .read(campusCardInfoProvider.notifier)
         .run((c) => c.accounts());
-    if (current) accounts = data;
+    if (!current) return;
+    ref.read(featureSessionCacheProvider).put(_accountsCacheKey, data);
+    accounts = data;
   });
   @override
   Widget build(BuildContext context) {
     watchSession();
     final snapshot = ref.watch(campusCardInfoProvider);
-    final info = snapshot.isReloading ? null : snapshot.valueOrNull;
+    final info = snapshot.valueOrNull;
     return SubpageScaffold(
       title: '卡片详情',
       actions: [AppRefreshButton(busy: busy, onRefresh: load)],
@@ -74,7 +103,7 @@ class _CampusCardDetailPageState extends ConsumerState<CampusCardDetailPage>
                     ),
                 ],
               ),
-            if (busy)
+            if (busy && accounts.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(AppSpace.lg),
                 child: Center(child: CircularProgressIndicator()),

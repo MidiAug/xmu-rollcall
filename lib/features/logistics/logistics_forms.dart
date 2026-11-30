@@ -7,6 +7,7 @@ import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/app_hierarchy_choice_page.dart';
 import 'package:xmu_rollcall/app/app_checkbox.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/core/cache/feature_session_cache.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'logistics_client.dart';
 import 'logistics_form_models.dart';
@@ -38,10 +39,80 @@ class _LogisticsRepairFormState extends ConsumerState<LogisticsRepairForm>
   int quantity = 1;
   bool publish = true, unattended = false, uncertain = false, uploading = false;
   bool editingContact = false;
+  static const _dirTtl = Duration(minutes: 30);
+  static const _areasKey = 'logistics:repair:areas';
+  static const _settingsKey = 'logistics:repair:settings';
+  static const _contactKey = 'logistics:contact';
+
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cachedAreas = cache.get<List<LogisticsChoice>>(_areasKey);
+    final cachedSettings = cache.get<Map<String, String>>(_settingsKey);
+    final cachedContact =
+        cache.get<({String? name, String? phone})>(_contactKey);
+    if (cachedAreas != null && cachedSettings != null) {
+      areas = cachedAreas.data;
+      settings = cachedSettings.data;
+      name.text = cachedContact?.data.name ?? '';
+      phone.text = cachedContact?.data.phone ?? '';
+      editingContact =
+          name.text.isEmpty || logisticsPhone(phone.text, repair: true) != null;
+      unawaited(_hydrateLastLocation());
+      if (!cache.isFresh(_areasKey, _dirTtl) ||
+          !cache.isFresh(_settingsKey, _dirTtl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _hydrateLastLocation() async {
+    try {
+      final previous = await ref
+          .read(logisticsProvider.notifier)
+          .lastRepairLocation();
+      if (!current) return;
+      setState(() {
+        lastLocation = previous;
+        lastArea = areas
+            ?.where((option) => option.id == previous?.areaId)
+            .firstOrNull;
+      });
+    } catch (_) {
+      // Ignore local shortcut lookup failures.
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final data = await ref
+          .read(logisticsProvider.notifier)
+          .run(
+            (c) async => (
+              areas: logisticsChoices(await c.areas()),
+              settings: logisticsSettings(await c.repairSettings()),
+              name: c.userName,
+              phone: c.phone,
+            ),
+          );
+      if (!current) return;
+      final cache = ref.read(featureSessionCacheProvider);
+      cache.put(_areasKey, data.areas);
+      cache.put(_settingsKey, data.settings);
+      cache.put(_contactKey, (name: data.name, phone: data.phone));
+      setState(() {
+        areas = data.areas;
+        settings = data.settings;
+        lastArea = areas!
+            .where((option) => option.id == lastLocation?.areaId)
+            .firstOrNull;
+      });
+    } catch (_) {
+      // Keep cached repair directories on background refresh failure.
+    }
   }
 
   @override
@@ -64,6 +135,10 @@ class _LogisticsRepairFormState extends ConsumerState<LogisticsRepairForm>
           ),
         );
     if (!current) return;
+    final cache = ref.read(featureSessionCacheProvider);
+    cache.put(_areasKey, data.areas);
+    cache.put(_settingsKey, data.settings);
+    cache.put(_contactKey, (name: data.name, phone: data.phone));
     final previous = await ref
         .read(logisticsProvider.notifier)
         .lastRepairLocation();
@@ -94,17 +169,39 @@ class _LogisticsRepairFormState extends ConsumerState<LogisticsRepairForm>
   }
 
   Future<void> useArea(LogisticsChoice chosen) async {
+    final key = 'logistics:repair:projects:${chosen.id}';
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached = cache.get<List<LogisticsChoice>>(key);
     setState(() {
       area = chosen;
       project = null;
       recipient = null;
-      projects = [];
+      projects = cached?.data ?? [];
     });
+    if (cached != null) {
+      if (!cache.isFresh(key, _dirTtl)) {
+        unawaited(() async {
+          try {
+            final next = await ref
+                .read(logisticsProvider.notifier)
+                .run((c) async => logisticsChoices(await c.projects(chosen.id)));
+            if (!current) return;
+            ref.read(featureSessionCacheProvider).put(key, next);
+            if (area?.id == chosen.id) setState(() => projects = next);
+          } catch (_) {
+            // Keep cached projects on background refresh failure.
+          }
+        }());
+      }
+      return;
+    }
     await perform(() async {
       final next = await ref
           .read(logisticsProvider.notifier)
           .run((c) async => logisticsChoices(await c.projects(chosen.id)));
-      if (current) projects = next;
+      if (!current) return;
+      ref.read(featureSessionCacheProvider).put(key, next);
+      if (area?.id == chosen.id) projects = next;
     });
   }
 
@@ -424,10 +521,56 @@ class _LogisticsFeedbackFormState extends ConsumerState<LogisticsFeedbackForm>
   LogisticsChoice? scope, type;
   List<LogisticsAttachment> files = [];
   bool accept = true, uncertain = false, uploading = false;
+  static const _dirTtl = Duration(minutes: 30);
+  static const _scopesKey = 'logistics:feedback:scopes';
+  static const _typesKey = 'logistics:feedback:types';
+  static const _contactKey = 'logistics:contact';
+
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cachedScopes = cache.get<List<LogisticsChoice>>(_scopesKey);
+    final cachedTypes = cache.get<List<LogisticsChoice>>(_typesKey);
+    final cachedContact =
+        cache.get<({String? name, String? phone})>(_contactKey);
+    if (cachedScopes != null && cachedTypes != null) {
+      scopes = cachedScopes.data;
+      types = cachedTypes.data;
+      type = types.firstOrNull;
+      phone.text = cachedContact?.data.phone ?? '';
+      if (!cache.isFresh(_scopesKey, _dirTtl) ||
+          !cache.isFresh(_typesKey, _dirTtl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final data = await ref
+          .read(logisticsProvider.notifier)
+          .run(
+            (c) async => (
+              scopes: logisticsChoices(await c.feedbackScopes()),
+              types: logisticsChoices(await c.feedbackTypes()),
+              phone: c.phone,
+            ),
+          );
+      if (!current) return;
+      final cache = ref.read(featureSessionCacheProvider);
+      cache.put(_scopesKey, data.scopes);
+      cache.put(_typesKey, data.types);
+      setState(() {
+        scopes = data.scopes;
+        types = data.types;
+        type ??= types.firstOrNull;
+      });
+    } catch (_) {
+      // Keep cached feedback directories on background refresh failure.
+    }
   }
 
   @override
@@ -449,6 +592,12 @@ class _LogisticsFeedbackFormState extends ConsumerState<LogisticsFeedbackForm>
           ),
         );
     if (!current) return;
+    final cache = ref.read(featureSessionCacheProvider);
+    cache.put(_scopesKey, data.scopes);
+    cache.put(_typesKey, data.types);
+    final prevContact =
+        cache.get<({String? name, String? phone})>(_contactKey)?.data;
+    cache.put(_contactKey, (name: prevContact?.name, phone: data.phone));
     scopes = data.scopes;
     types = data.types;
     type = types.firstOrNull;
@@ -496,6 +645,9 @@ class _LogisticsFeedbackFormState extends ConsumerState<LogisticsFeedbackForm>
                 'keyWords': <String>[],
               }),
             );
+        if (current) {
+          ref.read(featureSessionCacheProvider).invalidate('logistics:feedback');
+        }
         if (mounted && current) Navigator.of(context).pop(true);
       } on LogisticsWriteUncertain {
         uncertain = true;

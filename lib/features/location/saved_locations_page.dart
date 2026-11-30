@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/app/app_dialogs.dart';
 import 'package:xmu_rollcall/app/shell_tab_exit_guard.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'campus_map.dart';
@@ -136,10 +137,36 @@ class _LocationManagerState extends ConsumerState<LocationManagerContent> {
   LatLng? _viewCenter;
   final _name = TextEditingController();
   bool _creating = false, _busy = false;
-  void showList() {
+  Future<void> showList() => _leaveInspection(showDirectory: true);
+
+  // The directory and map are two presentations of one inspection session.
+  // Leaving it ends the selection, regardless of toolbar/system back or width.
+  Future<void> _leaveInspection({bool showDirectory = false}) async {
     if (_busy) return;
-    setState(() => _mobileMap = false);
-    widget.onMapViewChanged?.call(false);
+    if (_creating && _point != null) {
+      final discard = await showAppConfirmDialog(
+        context,
+        title: '放弃未保存的位置？',
+        message: '返回后，本次选择的坐标不会保留。',
+        cancelLabel: '继续编辑',
+        confirmLabel: '放弃修改',
+      );
+      if (!discard || !mounted || _busy) return;
+    }
+    setState(() {
+      _focusedRoom = null;
+      _focusedBuilding = null;
+      _selected = null;
+      _point = null;
+      _regionOnly = false;
+      _creating = false;
+      _correcting = false;
+      _editingId = null;
+      _error = null;
+      _name.clear();
+      if (showDirectory) _mobileMap = false;
+    });
+    if (showDirectory) widget.onMapViewChanged?.call(false);
   }
 
   String? _error;
@@ -402,9 +429,7 @@ class _LocationManagerState extends ConsumerState<LocationManagerContent> {
 
     final List<SavedLocation> visible;
     if (!_creating &&
-        (_focusedRoom != null ||
-            activeBuilding != null ||
-            _selected != null)) {
+        (_focusedRoom != null || activeBuilding != null || _selected != null)) {
       if (_focusedRoom != null) {
         final focusedId = coursePlaceIdentity(_focusedRoom!);
         final matched = [
@@ -415,13 +440,9 @@ class _LocationManagerState extends ConsumerState<LocationManagerContent> {
                       coursePlaceIdentity(entry.name) == focusedId))
                 entry.place!,
         ];
-        visible = matched.isNotEmpty
-            ? matched
-            : [?_selected];
+        visible = matched.isNotEmpty ? matched : [?_selected];
       } else if (activeBuilding != null) {
-        visible = [
-          for (final entry in activeBuilding.children) ?entry.place,
-        ];
+        visible = [for (final entry in activeBuilding.children) ?entry.place];
       } else {
         visible = [_selected!];
       }
@@ -843,12 +864,7 @@ class _LocationManagerState extends ConsumerState<LocationManagerContent> {
                 ),
                 AppSheetCloseButton(
                   tooltip: '关闭地点详情',
-                  onPressed: () => setState(() {
-                    _focusedBuilding = null;
-                    _selected = null;
-                    _focusedRoom = null;
-                    _regionOnly = false;
-                  }),
+                  onPressed: _leaveInspection,
                 ),
               ],
             ),
@@ -995,14 +1011,7 @@ class _LocationManagerState extends ConsumerState<LocationManagerContent> {
               AppSheetCloseButton(
                 tooltip: '关闭地点详情',
                 enabled: !_busy,
-                onPressed: () => setState(() {
-                  _creating = false;
-                  _selected = null;
-                  _point = null;
-                  _focusedRoom = null;
-                  _focusedBuilding = null;
-                  _regionOnly = false;
-                }),
+                onPressed: _leaveInspection,
               ),
             ],
           ),

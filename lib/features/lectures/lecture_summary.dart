@@ -41,14 +41,49 @@ class LectureProgressTrailing extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(cachedLectureSummaryProvider);
-    final value = state.isReloading ? null : state.valueOrNull;
+    final value = state.valueOrNull;
     final success = value?.success, required = value?.required;
     if (success == null) return const SizedBox.shrink();
-    return Text(
-      required == null ? '$success场' : '$success/$required',
-      style: AppTypography.caption.copyWith(
-        color: AppPalette.of(context).muted,
-      ),
+    final p = AppPalette.of(context);
+    final done = required != null && success >= required;
+    final base = AppTypography.caption.copyWith(
+      fontSize: 12.5,
+      height: 1.25,
+      color: p.muted,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              '$success',
+              style: base.copyWith(
+                fontSize: 15.5,
+                color: done ? p.success : p.ink,
+                fontWeight: FontWeight.w600,
+                height: 1.1,
+              ),
+            ),
+            if (required != null)
+              Text('/$required', style: base.copyWith(height: 1.1)),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          done ? '已达标' : '场次',
+          style: base.copyWith(
+            fontSize: 10.5,
+            height: 1.15,
+            color: done ? p.success : p.subtle,
+          ),
+        ),
+      ],
     );
   }
 }

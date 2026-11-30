@@ -307,8 +307,8 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
                   alignment: Alignment(x, 0),
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : AppMotion.fast,
-                  curve: AppMotion.fastCurve,
+                      : const Duration(milliseconds: 220),
+                  curve: AppMotion.springCurve,
                   child: FractionallySizedBox(
                     widthFactor: 1 / widget.segments.length,
                     heightFactor: 1,

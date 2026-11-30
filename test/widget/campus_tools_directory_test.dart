@@ -190,7 +190,11 @@ void main() {
           );
           expect(tester.getRect(pageScroll).right, closeTo(width, .1));
           expect(
-            find.text('常用工具'),
+            find.text('学业与教务'),
+            width == 320 ? findsNothing : findsOneWidget,
+          );
+          expect(
+            find.text('校园与生活'),
             width == 320 ? findsNothing : findsOneWidget,
           );
           expect(find.text(width == 320 ? '助教' : '研究生'), findsOneWidget);
@@ -200,19 +204,19 @@ void main() {
               findsNothing,
             );
             expect(find.text('常用网站'), findsNothing);
-            final mapRect = tester.getRect(
-              find.byKey(const ValueKey('tool-campus-map')),
+            final progressRect = tester.getRect(
+              find.byKey(const ValueKey('tool-academic-progress')),
             );
-            final examRect = tester.getRect(
-              find.byKey(const ValueKey('tool-exams')),
+            final gpaRect = tester.getRect(
+              find.byKey(const ValueKey('tool-gpa')),
             );
-            expect(mapRect.top, examRect.top);
-            expect(mapRect.right, lessThan(examRect.left));
+            expect(progressRect.top, gpaRect.top);
+            expect(progressRect.right, lessThan(gpaRect.left));
             expect(
               tester
                   .getSize(find.byKey(const ValueKey('tool-ta-grading')))
                   .width,
-              closeTo(mapRect.width, 0.1),
+              closeTo(progressRect.width, 0.1),
             );
           } else {
             for (final name in ['信息门户', '教务', '学工', '图书馆', '邮箱']) {
@@ -258,7 +262,14 @@ void main() {
           final exam = tester.getSize(find.byKey(const ValueKey('tool-exams')));
           expect(map, exam);
           if (width >= 760) {
-            for (final id in ['gpa', 'calendar', 'logistics', 'ta-grading']) {
+            for (final id in [
+              'gpa',
+              'calendar',
+              'logistics',
+              'academic-progress',
+              'campus-guides',
+              'ta-grading',
+            ]) {
               expect(tester.getSize(find.byKey(ValueKey('tool-$id'))), map);
             }
           }
@@ -297,7 +308,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            currentTeachingCoursesProvider.overrideWith((ref) async => const []),
+            currentTeachingCoursesProvider.overrideWith(
+              (ref) async => const [],
+            ),
           ],
           child: MaterialApp(
             theme: AppTheme.light().copyWith(
@@ -381,7 +394,8 @@ void main() {
       final grading = tester.getRect(
         find.byKey(const ValueKey('tool-ta-grading')),
       );
-      expect(grading.size, map.size);
+      expect(grading.size.width, closeTo(map.size.width, 0.1));
+      expect(grading.size.height, closeTo(map.size.height, 0.1));
       expect(grading.bottom, lessThan(771));
       await captureDesktopUi(tester, 'gray-directory-shell-$dark');
       expect(tester.takeException(), isNull);

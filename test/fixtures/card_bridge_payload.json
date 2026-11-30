@@ -1,0 +1,15 @@
+{
+  "source": "DES/CBC/PKCS7, key=iv=\"SYNJONES\", generated with .NET System.Security.Cryptography for cross-checking the Dart decoder",
+  "alipay": {
+    "plaintext": "openapi.alipay.com/app_id=2021000000000000&biz_content=%7B%22out_trade_no%22%3A%22XZL20261125001%22%2C%22total_amount%22%3A%2210.00%22%2C%22subject%22%3A%22%E6%A0%A1%E5%9B%AD%E5%8D%A1%E5%85%85%E5%80%BC%22%7D&charset=utf-8&format=json&method=alipay.trade.app.pay&notify_url=https%3A%2F%2Fecard.xmu.edu.cn%2Fnotify&sign=Zml4dHVyZQ&sign_type=RSA2&timestamp=2026-11-25+01%3A35%3A00&version=1.0",
+    "payload": "n+iQs7GvcliDk2+ShOdl5yn3sixeyOAt17tAQpWZ1o2pE8+WLsQLdNGrLcVmonIWhMTilV0ZV3cMR5A4BnZ+zwNQysruvf+ZJt0iCzxKH3pOqQTzNwyd14N+bm9JX6AZLvsCv2HcPeZ/PqGIbKumbOyGW6xx4H17VBXkll0QKqQ0kkkj3p+dL1X+jUUQmz1Fy3QZzb69KoPsZDkIXMZazDRzQPuxlWanWgxPfD6r99HvEGZw5ugYKlKQRsADP8cScUWF+FCbrhevJgECYNfoc7S0YFWILEHkexukB/mVSJwVfty+I7/vuMEsqx+UCYvpp7ZlRMQvk3heBMcpIabsHYAU2E5aeoWFalPVpp+EhgzCyjztBLjafsMtLaKipR2i7vMFLr5nIv2GyYPpnhJMwfAyyR1YNMUxR5o8zBRvGT20DsK5TA2O8ZS2Rsg4yoc6Sv+hdlAQJ3PAXIf42WC8cMjZZbf+xnwrQr+eO/eAegS0x0HV0wFyw3MDHIQVeaLj65o4TAZdvSY="
+  },
+  "alipayUrlForm": {
+    "plaintext": "https://openapi.alipay.com/gateway.do?app_id=2021000000000000&method=alipay.trade.app.pay&sign=Zml4dHVyZQ",
+    "payload": "K4DHx+h9C+VXpmR7n3K5ymQHlh/zE6EymbuJ/vqRWgGzw5YhsxMq1k/AsBLBd+L4kV1qrz8anVFb6S4kgcglwAs7tn5vfEx4WtZIyix1IZsY1rm9tEvFFo1pRaLIQUd+MRlnLwLa6ojinmpLUGiB8g=="
+  },
+  "wechat": {
+    "plaintext": "SPayWeChat&appid=wx1234567890abcdef&partnerid=1900000109&prepayid=wx2501&noncestr=abc&timestamp=1795540000&sign=DEADBEEF",
+    "payload": "oKrFkBkV1K3bMMTp1tKAe6pQ0XH0ELn0llAK+T/W6WyU8+Ae1QX6cjTxJiraJxbrgJLbLZeI+AtBUymaWQD1Y6UIEqnJAWRi7dpDjqVO6U3p2eNzB1IGl4eEpAuLqJPWTq+CYzJeojzvrCICveHkvzWPofNpaaf6XfPHHjS0RJY="
+  }
+}

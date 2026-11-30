@@ -5,4 +5,6 @@ final homeworkCacheRevisionProvider = StateProvider<int>((ref) => 0);
 
 final homeworkSubmissionRevisionProvider = StateProvider<int>((ref) => 0);
 
+final academicProgressCacheRevisionProvider = StateProvider<int>((ref) => 0);
+
 final lectureCacheRevisionProvider = StateProvider<int>((ref) => 0);

@@ -5,6 +5,7 @@ import 'package:xmu_rollcall/app/app_checkbox.dart';
 import 'package:xmu_rollcall/app/app_dialogs.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/core/cache/feature_session_cache.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'classroom_providers.dart';
 import 'classroom_page_session.dart';
@@ -127,6 +128,9 @@ class _SeatBookingState extends ConsumerState<ClassroomSeatBookingPage>
             .run(
               (c) => c.bookSeat(widget.room.id, seat.id, date!, start!, end!),
             );
+        if (current) {
+          ref.read(featureSessionCacheProvider).invalidate(_bookingsCacheKey);
+        }
         if (mounted && current) Navigator.of(context).pop(true);
       } on ClassroomWriteUncertain {
         uncertain = true;
@@ -169,7 +173,8 @@ class _SeatBookingState extends ConsumerState<ClassroomSeatBookingPage>
                         trailing: AppShellSelect<String>(
                           value: date!,
                           items: dates.map((v) => v.date).toList(),
-                          labelOf: (v) => v,
+                          labelOf: (v) =>
+                              formatRelativeDateOption(v, DateTime.now()),
                           onChanged: busy || uncertain
                               ? null
                               : (v) {
@@ -277,6 +282,8 @@ int _minute(String value) {
 String _clock(int value) =>
     '${(value ~/ 60).toString().padLeft(2, '0')}:${(value % 60).toString().padLeft(2, '0')}';
 
+const _bookingsCacheKey = 'classroom:bookings';
+
 class ClassroomBookingsPage extends ConsumerStatefulWidget {
   const ClassroomBookingsPage({super.key});
   @override
@@ -285,13 +292,39 @@ class ClassroomBookingsPage extends ConsumerStatefulWidget {
 
 class _BookingsState extends ConsumerState<ClassroomBookingsPage>
     with ClassroomPageSession<ClassroomBookingsPage> {
+  static const _bookingsTtl = Duration(minutes: 2);
+
   List<ClassroomBooking> rows = [];
   int? nextPage, seminarNext;
   bool loaded = false;
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached = cache
+        .get<
+          ({List<ClassroomBooking> rows, int? nextPage, int? seminarNext})
+        >(_bookingsCacheKey);
+    if (cached != null) {
+      rows = List<ClassroomBooking>.of(cached.data.rows);
+      nextPage = cached.data.nextPage;
+      seminarNext = cached.data.seminarNext;
+      loaded = true;
+      if (!cache.isFresh(_bookingsCacheKey, _bookingsTtl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      await readRows();
+      if (current) setState(() {});
+    } catch (_) {
+      // Keep cached bookings on background refresh failure.
+    }
   }
 
   Future<void> readRows({bool more = false}) async {
@@ -324,6 +357,11 @@ class _BookingsState extends ConsumerState<ClassroomBookingsPage>
     if (result.seats != null) nextPage = result.seats!.nextPage;
     if (result.rooms != null) seminarNext = result.rooms!.nextPage;
     loaded = true;
+    ref.read(featureSessionCacheProvider).put(_bookingsCacheKey, (
+      rows: List<ClassroomBooking>.of(rows),
+      nextPage: nextPage,
+      seminarNext: seminarNext,
+    ));
   }
 
   Future<void> load({bool more = false}) => perform(() => readRows(more: more));
@@ -343,6 +381,9 @@ class _BookingsState extends ConsumerState<ClassroomBookingsPage>
             (c) =>
                 row.seminar ? c.cancelSeminar(row.id) : c.cancelBooking(row.id),
           );
+      if (current) {
+        ref.read(featureSessionCacheProvider).invalidate(_bookingsCacheKey);
+      }
       await readRows();
     });
   }
@@ -359,7 +400,8 @@ class _BookingsState extends ConsumerState<ClassroomBookingsPage>
           padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
           children: [
             if (error != null) Text(error!),
-            if (busy) const Center(child: CircularProgressIndicator()),
+            if (busy && !loaded)
+              const Center(child: CircularProgressIndicator()),
             if (loaded && rows.isEmpty)
               const EmptyHint(icon: AppIcons.calendar, title: '暂无预约'),
             for (final row in rows)
@@ -490,6 +532,9 @@ class _SeminarBookingState extends ConsumerState<ClassroomSeminarBookingPage>
                 allowMany,
               ),
             );
+        if (current) {
+          ref.read(featureSessionCacheProvider).invalidate(_bookingsCacheKey);
+        }
         if (mounted && current) {
           submitted = true;
           Navigator.of(context).pop(true);
@@ -531,7 +576,8 @@ class _SeminarBookingState extends ConsumerState<ClassroomSeminarBookingPage>
                       semanticLabel: '预约日期',
                       value: date!,
                       items: widget.room.dates,
-                      labelOf: (v) => v,
+                      labelOf: (v) =>
+                          formatRelativeDateOption(v, DateTime.now()),
                       onChanged: busy || uncertain
                           ? null
                           : (v) => setState(() => date = v),

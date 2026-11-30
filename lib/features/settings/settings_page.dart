@@ -1,4 +1,4 @@
-import 'package:xmu_rollcall/features/schedule/semester_preferences.dart';
+import 'package:xmu_rollcall/features/academic/academic_student_profile_provider.dart';
 import 'package:xmu_rollcall/features/schedule/academic_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -331,18 +331,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
     final platform = Theme.of(context).platform;
     final android = platform == TargetPlatform.android;
     final assist = ref.watch(assistControllerProvider);
-    final college = android && auth.isSignedIn
-        ? ref
-              .watch(academicCachedScheduleProvider(auth.profile!.id))
-              .valueOrNull
-              ?.studentCollege
-        : null;
-    final termInfo = android && auth.isSignedIn
-        ? ref.watch(semesterInfoProvider(auth.profile!.id)).valueOrNull
-        : null;
-    final semester = termInfo == null
-        ? null
-        : '${semesterLabel(termInfo.term)}  ${termInfo.weekLabel(DateTime.now())}';
     Widget row(
       AppSettingsGlyphKind glyph,
       String title,
@@ -428,36 +416,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
                         size: 44,
                       ),
                       title: auth.isSignedIn ? auth.profile!.name : '未登录',
-                      subtitle: auth.isSignedIn ? '主账号' : subtitle,
+                      subtitle: auth.isSignedIn
+                          ? ['主账号', auth.profile?.studentNo]
+                                .whereType<String>()
+                                .where((v) => v.isNotEmpty)
+                                .join('  ')
+                          : subtitle,
                       trailing: Icon(AppIcons.right, size: 18, color: p.muted),
                       onTap: () => auth.isSignedIn
                           ? _showAccount(context)
                           : showLoginDialog(context),
                     ),
-                    if (college?.trim().isNotEmpty == true || semester != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (college?.trim().isNotEmpty == true)
-                              Text(
-                                college!.trim(),
-                                key: const ValueKey('profile-college'),
-                                style: AppTypography.caption.copyWith(
-                                  color: p.muted,
-                                ),
-                              ),
-                            if (semester != null)
-                              Text(
-                                semester,
-                                style: AppTypography.caption.copyWith(
-                                  color: p.muted,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -538,8 +507,45 @@ class _AccountManagementPage extends ConsumerWidget {
     final p = AppPalette.of(context);
     final touch = AppMobileUi.useTouchChrome(context);
     final name = auth.profile?.name ?? '未登录';
+    final profile = auth.isSignedIn
+        ? ref.watch(academicStudentProfileProvider(auth.profile!.id))
+        : null;
+    final details = profile?.valueOrNull;
+    final schedule = auth.isSignedIn
+        ? ref
+              .watch(academicCachedScheduleProvider(auth.profile!.id))
+              .valueOrNull
+        : null;
+    final college = details?.college.isNotEmpty == true
+        ? details!.college
+        : schedule?.studentCollege ?? '';
+    Widget academicRow(String title, String? value) => SettingsRow(
+      title: title,
+      trailing: Expanded(
+        child: Text(
+          value?.isNotEmpty == true
+              ? value!
+              : profile?.isLoading == true
+              ? '正在读取…'
+              : '教务暂未提供',
+          textAlign: TextAlign.end,
+          style: AppTypography.body.copyWith(
+            color: value?.isNotEmpty == true ? p.ink : p.muted,
+          ),
+        ),
+      ),
+    );
     return SubpageScaffold(
       title: '账号管理',
+      actions: [
+        if (auth.isSignedIn)
+          AppRefreshButton(
+            tooltip: '更新学籍资料',
+            onRefresh: () => ref
+                .read(academicStudentProfileProvider(auth.profile!.id).notifier)
+                .refresh(),
+          ),
+      ],
       body: AppPageViewport(
         builder: (context, insets) => ListView(
           padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
@@ -603,6 +609,47 @@ class _AccountManagementPage extends ConsumerWidget {
                   ),
               ],
             ),
+            if (auth.isSignedIn) ...[
+              const SizedBox(height: 20),
+              SettingsSection(
+                padTop: false,
+                hasLeading: false,
+                children: [
+                  academicRow('学院', college),
+                  academicRow('院系', details?.department),
+                  academicRow('专业', details?.major),
+                  academicRow(
+                    '年级',
+                    details?.year == null ? null : '${details!.year}级',
+                  ),
+                  academicRow('培养层次', details?.educationLevel),
+                  academicRow('学生类别', details?.studentCategory),
+                ],
+              ),
+              if (profile?.hasError == true ||
+                  ref
+                          .read(
+                            academicStudentProfileProvider(
+                              auth.profile!.id,
+                            ).notifier,
+                          )
+                          .warning !=
+                      null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    ref
+                            .read(
+                              academicStudentProfileProvider(
+                                auth.profile!.id,
+                              ).notifier,
+                            )
+                            .warning ??
+                        '暂时无法读取完整学籍资料，可稍后更新或重新登录',
+                    style: AppTypography.caption.copyWith(color: p.danger),
+                  ),
+                ),
+            ],
             const SizedBox(height: 24),
             if (auth.isSignedIn)
               Align(

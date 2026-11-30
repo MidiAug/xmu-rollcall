@@ -1,4 +1,5 @@
 import 'package:xmu_rollcall/features/location/place_providers.dart';
+import 'package:xmu_rollcall/features/campus/campus_summary_providers.dart';
 import 'package:xmu_rollcall/features/location/saved_locations_page.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/features/schedule/semester_preferences.dart';
@@ -133,7 +134,9 @@ class _CoursesPageState extends ConsumerState<CoursesPage>
         !AppMobileUi.useTouchChrome(context) &&
         widget.accountName == null &&
         !Navigator.of(context).canPop();
-    final now = DateTime.now();
+    final now =
+        ref.watch(campusClockProvider).valueOrNull ??
+        ref.read(campusNowProvider)();
     final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
     final sunday = monday.add(const Duration(days: 6));
     final meta = _semester
@@ -171,6 +174,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage>
               builder: (context, bounds) {
                 final scale = MediaQuery.textScalerOf(context).scale(1);
                 final metadata = Text(
+                  key: const ValueKey('timetable-range-meta'),
                   !_semester && AppDensity.isTouch(context)
                       ? '${info?.weekLabel(now) ?? '本周'} ${monday.month}/${monday.day}–${sunday.month}/${sunday.day}'
                       : meta,
@@ -183,6 +187,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage>
                   );
                 }
                 return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     selector,
                     const SizedBox(width: 16),
@@ -317,6 +322,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage>
                       ),
                       assistUserId: widget.assistUserId,
                       semester: _semester,
+                      now: now,
                     ),
                   ),
                 ],
@@ -328,6 +334,7 @@ class _CoursesPageState extends ConsumerState<CoursesPage>
         title: '课表',
         showHeader: auth.isSignedIn,
         headerLeading: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             ?selector,
             const SizedBox(width: 16),
@@ -363,7 +370,9 @@ class _TimetableBody extends StatelessWidget {
     required this.snap,
     this.assistUserId,
     this.semester = false,
+    required this.now,
   });
+  final DateTime now;
   final bool semester;
   final int? assistUserId;
 
@@ -371,7 +380,6 @@ class _TimetableBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
     final all = snap?.timetableCourses ?? const <CatalogCourse>[];
     final withSlots = semester
@@ -391,10 +399,28 @@ class _TimetableBody extends StatelessWidget {
                         .toList(),
               }),
           ].where((c) => c.timetables.isNotEmpty).toList();
+    final weekFinished =
+        !semester &&
+        withSlots.isNotEmpty &&
+        !withSlots.any(
+          (course) => course.timetables.entries.any(
+            (day) => day.value.any((slot) {
+              final date = monday.add(Duration(days: day.key - 1));
+              final end = DateTime(
+                date.year,
+                date.month,
+                date.day,
+                slot.end.hour,
+                slot.end.minute,
+              );
+              return end.isAfter(now);
+            }),
+          ),
+        );
     if (withSlots.isEmpty) {
       return EmptyHint(
         icon: AppIcons.week,
-        title: all.isNotEmpty && !semester ? '本周没有课程安排' : '暂无课表安排',
+        title: !semester ? '本周没有课程安排' : '暂无课表安排',
         detail: all.isNotEmpty && !semester ? '切换到学期查看全部课程' : null,
       );
     }
@@ -409,6 +435,18 @@ class _TimetableBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (weekFinished)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.sm),
+              child: Text(
+                '本周课程已全部结束',
+                key: const ValueKey('timetable-week-finished'),
+                textAlign: TextAlign.center,
+                style: AppTypography.body.copyWith(
+                  color: AppPalette.of(context).muted,
+                ),
+              ),
+            ),
           Expanded(
             child: TimetableGridView(
               courses: withSlots,

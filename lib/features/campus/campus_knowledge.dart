@@ -1,0 +1,410 @@
+import 'campus_guide_model.dart';
+import 'campus_academic_guides.dart';
+import 'campus_services_guides.dart';
+export 'campus_guide_model.dart';
+
+const _coreCampusGuides = <CampusGuide>[
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'network',
+    factsTitle: '三套账号怎么区分',
+    stepsTitle: '连接与找回密码',
+    kind: CampusGuideKind.choices,
+    facts: [
+      CampusGuideFact(label: '连接校园网络', value: '使用校园网接入密码'),
+      CampusGuideFact(label: '登录教务与学工', value: '使用统一身份认证'),
+      CampusGuideFact(label: '收发学生邮件', value: '使用邮箱账号与密码'),
+    ],
+    title: '校园网与密码',
+    category: '网络与账号',
+    audience: '在校本科生、研究生',
+    summary: '连接校园网、登录教务和收发邮件分别使用三套账号密码。',
+    steps: [
+      '先确认正在使用校园公共区网络 XMUNET+、宿舍网络 XMU-DORM，还是校外 VPN。',
+      '校园网认证使用校园网接入密码；教务、学工等系统通常走统一身份认证。',
+      '忘记密码或连接异常时，按信网中心指南选择对应的重置或排查方式。',
+    ],
+    sections: [
+      CampusGuideSection(
+        title: '忘记校园网密码',
+        paragraphs: [
+          '打开 PASS 自助页面，选择“我要修改校园网接入密码”。',
+          '也可在云闪付搜索“厦门大学数字校园卡”，进入“服务 → 密码修改 → 修改Wi-Fi/VPN密码”。',
+        ],
+      ),
+      CampusGuideSection(
+        title: '连接问题找谁',
+        paragraphs: ['信息与网络中心服务电话0592-2183508，服务邮箱service@xmu.edu.cn。'],
+      ),
+    ],
+    links: [
+      CampusGuideLink(
+        title: '校园网密码自助修改',
+        url: 'https://pass.xmu.edu.cn/',
+        detail: '选择修改校园网接入密码',
+      ),
+    ],
+    keywords: 'WiFi wifi XMUNET eduroam 校园网连不上 网络密码 上不了网 统一认证 忘记密码 密码重置 VPN',
+    source: '厦门大学信息与网络中心',
+    sourceUrl: 'https://inc.xmu.edu.cn/info/1431/9562.htm',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'vpn',
+    title: '校外访问与 VPN',
+    category: '网络与账号',
+    audience: '需要校外访问校内资源的师生',
+    summary: '在校外通过学校 VPN 访问校内系统；查论文和数据库可使用图书馆的校外访问服务。',
+    steps: [
+      '在官方 VPN 服务指南查看当前使用方式。',
+      '按 VPN 指南选择客户端或网页入口，使用学校账号登录。',
+      '查论文时，进入图书馆电子资源页面选择校外访问。',
+    ],
+    keywords: '校外访问 校外连教务 校外访问教务 vpn webvpn 远程访问 内网 论文 数据库',
+    source: '厦门大学信息与网络中心',
+    sourceUrl: 'https://inc.xmu.edu.cn/fwzn2/xyw/VPN.htm',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'card',
+    factsTitle: '实体卡与数字卡',
+    stepsTitle: '挂失、补卡与充值',
+    kind: CampusGuideKind.choices,
+    facts: [
+      CampusGuideFact(label: '实体校园卡', value: '用于食堂消费、门禁、借书等，可到卡务网点或自助机补办'),
+      CampusGuideFact(label: '数字校园卡', value: '在云闪付申领，消费从绑定的银行卡扣款，无需给卡充值'),
+    ],
+    links: [
+      CampusGuideLink(
+        title: '补办实体校园卡',
+        url: 'https://inc.xmu.edu.cn/info/1191/5911.htm',
+        detail: '自助补卡机操作步骤',
+      ),
+      CampusGuideLink(
+        title: '充值、挂失与缴电费',
+        url: 'https://inc.xmu.edu.cn/info/1191/5881.htm',
+        detail: '校园卡小灵龙使用指南',
+      ),
+      CampusGuideLink(
+        title: '开通数字校园卡',
+        url: 'https://inc.xmu.edu.cn/info/1191/5861.htm',
+        detail: '云闪付申领与使用方法',
+      ),
+    ],
+    title: '校园卡服务',
+    category: '校园生活',
+    audience: '在校学生',
+    summary: '实体卡可补办、充值与挂失；数字校园卡在云闪付开通。按你要办的事进入下面的操作指南。',
+    steps: [
+      '实体卡遗失后，在小灵龙办理挂失，再前往校区卡务网点或自助补卡机补办。',
+      '充值、缴宿舍电费和查询消费记录，可使用校园卡小灵龙或校内圈存查询机。',
+      '开通数字卡时，在云闪付申领厦门大学数字校园卡，绑定本人银行卡。',
+    ],
+    sections: [
+      CampusGuideSection(
+        title: '人工卡务网点',
+        paragraphs: [
+          '思明：嘉庚三号楼一楼学生事务大厅。工作日8:00—11:40、14:30—17:30，电话0592-2187766。',
+          '翔安：学生活动中心一楼学生事务大厅。工作日9:00—12:00、14:30—17:30，电话0592-2880807。',
+          '漳州：北区工行斜对面，9:00—17:00，电话0596-6288363。',
+        ],
+      ),
+      CampusGuideSection(
+        title: '自助补卡怎么操作',
+        paragraphs: [
+          '思明颂恩楼一层、翔安学生活动中心一层学生事务大厅设有自助补卡机。带本人身份证和已开通厦大数字校园卡的手机前往。',
+          '机器选择“补卡服务”，用云闪付内的厦大数字校园卡扫码，刷本人身份证并确认后取卡。卡内余额须大于20元，制卡费20元从原卡扣除。',
+        ],
+      ),
+    ],
+    keywords: '补卡 补办校园卡 校园卡丢了 一卡通 挂失 数字校园卡 充值 电费',
+    source: '厦门大学信息与网络中心',
+    sourceUrl: 'https://inc.xmu.edu.cn/info/1191/7371.htm',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'library-seat',
+    title: '图书馆座位预约',
+    category: '学习空间',
+    audience: '具有图书馆权限的读者',
+    summary: '预约当天或次日座位，到馆后确认“在座”。短时外出用暂离，结束自习时释放座位。',
+    serviceTitle: '打开座位预约',
+    serviceUrl: 'https://lib.xmu.edu.cn/seat',
+    factsTitle: '预约前先看',
+    facts: [
+      CampusGuideFact(label: '预约日期', value: '当天或次日'),
+      CampusGuideFact(label: '到馆确认', value: '当日预约成功后30分钟内；次日预约在阅览室开放后30分钟内'),
+      CampusGuideFact(label: '预约次数', value: '微信服务号每天最多3次，取消后间隔5分钟再预约'),
+    ],
+    stepsTitle: '从预约到入座',
+    steps: [
+      '打开座位预约网页并用统一身份认证登录，或在 XMULibrary 微信服务号绑定账户后进入座位系统。',
+      '选择日期、馆区、阅览室与座位，提交预约。次日座位可在6:30—22:00预约。',
+      '带本人校园卡或数字校园卡入馆，经门禁或选座机确认预约，在“我的座位”查看是否显示在座。',
+      '短时外出设置暂离；离馆不再使用时，在选座机选择“本次离开”释放座位。',
+    ],
+    sections: [
+      CampusGuideSection(
+        title: '暂离能保留多久？',
+        paragraphs: [
+          '通常保留30分钟；11:00—12:30设置暂离可保留90分钟，17:00—18:30设置暂离可保留60分钟。',
+          '回馆后通过门禁或选座机确认回座，再查看座位状态。管理员巡查设置的暂离只保留20分钟。',
+        ],
+      ),
+      CampusGuideSection(
+        title: '没有提前预约怎么办？',
+        paragraphs: ['可带本人校园卡或数字校园卡，到馆区座位管理终端机刷卡或扫码，现场选择空座并按座位号入座。'],
+      ),
+    ],
+    keywords: '预约图书馆座位 图书馆预约 图书馆占座 图书馆选座 预约座位 自习室 选座 暂离 释放座位 回座 签到 违规 午饭 晚饭',
+    source: '厦门大学图书馆读者手册，座位管理规则2024年6月修订',
+    sourceUrl: 'https://library.xmu.edu.cn/fw/fwzn/dzsc.htm',
+    links: [
+      CampusGuideLink(
+        title: '微信座位系统操作图解',
+        url: 'https://library.xmu.edu.cn/fw/kjfw/zwgl/wxdzwxtczsm.htm',
+      ),
+    ],
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'library-room',
+    title: '图书馆研讨间',
+    category: '学习空间',
+    audience: '本校读者；思明总馆与翔安德旺图书馆',
+    summary: '先组队，再选研讨间和时段。到场后全体成员在门口终端签到；教职工可单人预约。',
+    serviceTitle: '打开空间预约',
+    serviceUrl: 'https://lib.xmu.edu.cn/space/#/login',
+    factsTitle: '思明总馆预约要求',
+    facts: [
+      CampusGuideFact(label: '可用时段', value: '8:00—21:30，最多提前7天预约'),
+      CampusGuideFact(label: '单次时长', value: '30—120分钟，每人每天最多预约1次'),
+      CampusGuideFact(label: '取消时限', value: '由主预约人至少提前60分钟取消'),
+    ],
+    stepsTitle: '组队与签到',
+    steps: [
+      '用统一身份认证登录空间预约系统，选择所在馆区。',
+      '主预约人发起组队，分享验证码或添加组员学号，受邀人确认加入；人数达到房间最低要求后预约。',
+      '组队须在30分钟内完成，成功后120分钟内选定房间与时段。',
+      '使用开始时全员到门口终端，用人脸或数字校园卡二维码签到；开始后15分钟内须达到最低到场人数。',
+    ],
+    sections: [
+      CampusGuideSection(
+        title: '地点与现场帮助',
+        paragraphs: [
+          '思明总馆：使用问题可到三楼期刊与工具书阅览室服务台咨询，电话0592-2184336。',
+          '翔安德旺图书馆：研讨间在五楼四角，房型包括3—6人间和5—10人间；通过空间预约系统选择房间。',
+        ],
+      ),
+    ],
+    keywords: '研讨间 研讨室 讨论室 小组讨论 会议室 空间预约 组队 验证码 取消预约 德旺 三楼 服务台',
+    source: '厦门大学图书馆总馆研讨室规则、德旺图书馆研讨间介绍',
+    sourceUrl: 'https://library.xmu.edu.cn/fw/kjfw/ytjyy/zgyts.htm',
+    links: [
+      CampusGuideLink(
+        title: '德旺图书馆研讨间位置',
+        url: 'https://libx.xmu.edu.cn/tskj/ytj.htm',
+        detail: '五楼房间与人数说明',
+      ),
+    ],
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'shuttle',
+    title: '思明校区校园摆渡车',
+    category: '交通出行',
+    audience: '思明校区、海韵片区学生、教职工及家属',
+    summary: '海韵高峰专线连接海韵片区与思明校区，校内环线服务思明校区出行。在碳吉出行认证后扫码乘车。',
+    steps: [
+      '先选择海韵高峰专线或思明校内环线。',
+      '在“碳吉出行”小程序完成身份认证，出示乘车码。',
+      '在小程序选择线路，查看站点和实时车辆位置后前往候车。',
+    ],
+    factsTitle: '2026年7月起运行安排',
+    facts: [
+      CampusGuideFact(
+        label: '海韵高峰专线',
+        value: '工作日7:30—9:00、13:00—14:30；周末、节假日、寒暑假停运',
+      ),
+      CampusGuideFact(label: '思明校内环线', value: '平峰单向循环每日7:15—19:30'),
+      CampusGuideFact(label: '乘车费用', value: '基础票价3元，认证白名单1元；白名单月卡30元，按自然月有效'),
+    ],
+    sections: [
+      CampusGuideSection(
+        title: '在哪里乘车',
+        paragraphs: [
+          '海韵教学园校外站只下不上。各站点及实时位置可在碳吉出行查看。',
+          '环线高峰点对点双向时段为每日7:30—8:30、12:00—12:30、16:30—19:00。',
+        ],
+      ),
+      CampusGuideSection(
+        title: '怎样获得白名单票价',
+        paragraphs: [
+          '学籍或人事系统内学生、教职工自动匹配白名单，在碳吉出行完成身份认证即可。',
+          '其他合资格家属等可在 i 厦大搜索“校园摆渡车”填报，审批后再到碳吉出行认证。',
+        ],
+      ),
+    ],
+    keywords: '校车 班车 摆渡车 海韵去思明 海韵班车 乘车码 碳吉 高峰专线 白名单 月卡',
+    source: '厦门大学后勤集团，2026年6月30日乘车指南',
+    sourceUrl: 'https://hqjt.xmu.edu.cn/info/1023/283592.htm',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'xiangan-bus',
+    title: '翔安校区教职工班车',
+    category: '交通出行',
+    audience: '教职工；本条时刻表不适用于普通学生乘车',
+    summary: '查看思明与翔安校区之间的教职工班车时刻、始发点和停靠站。',
+    steps: ['打开翔安校区官方班车信息目录。', '选择最新通知，核对学生或教职工适用范围。', '关注施工、节假日及寒暑假期间的调整。'],
+    sections: [
+      CampusGuideSection(
+        title: '上车地点与时刻',
+        paragraphs: ['2026年9月4日起的教职工班车表分别列工作日及周末、法定节假日线路，始发点包括思明东区、翔安新工科大楼。'],
+      ),
+    ],
+    links: [
+      CampusGuideLink(
+        title: '教职工班车时刻表',
+        url: 'https://xaxq.xmu.edu.cn/info/1016/32635.htm',
+        detail: '2026年9月4日起执行，含线路与停靠点',
+      ),
+    ],
+    keywords: '翔安班车 翔安校车 跨校区 去翔安 交通 时刻表 教职工班车',
+    source: '厦门大学翔安校区',
+    sourceUrl: 'https://xaxq.xmu.edu.cn/xycx/bcxx.htm',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'repair',
+    title: '后勤报修',
+    category: '校园生活',
+    audience: '需要校内后勤服务的师生',
+    summary: '学校后勤网站设有报修平台入口。故障报修在官方系统提交，并保留工单信息用于后续查询。',
+    steps: [
+      '进入后勤集团的官方报修平台。',
+      '按系统提示选择位置和故障类型，核对联系人与现场情况。',
+      '提交后回到官方平台查看处理状态；本应用不代为提交报修。',
+    ],
+    keywords: '宿舍报修 维修 水管 空调坏了 漏水 灯坏了 后勤服务 工单',
+    source: '厦门大学后勤集团服务导航',
+    sourceUrl: 'https://hqjt.xmu.edu.cn/',
+    serviceTitle: '打开官方报修平台',
+    serviceUrl: 'https://xdhq.xmu.edu.cn/',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'academic-progress',
+    title: '培养方案与学分口径',
+    category: '学业与办事',
+    audience: '本科生、研究生',
+    summary: '查看培养方案要求、已完成学分和剩余分类。已选学分单独列示，方便区分正在修读与已经获得的学分。',
+    steps: [
+      '本科从“学业完成查询”查看，研究生从“研究生学业与科研信息”查看。',
+      '在“培养完成情况”中展开课程分类，查看必修、选修等类别的要求和完成数。',
+      '分类有上下级包含关系，使用方案总计查看整体进度。',
+    ],
+    keywords: '毕业学分 学分不够 学分进度 学业完成 培养计划 培养方案 选修 必修 创新学分',
+    source: '厦门大学教务平台，本研入口已验证',
+    sourceUrl: 'https://jw.xmu.edu.cn/',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'affairs',
+    kind: CampusGuideKind.service,
+    title: '学工办事与申请进度',
+    category: '学业与办事',
+    audience: '在校本科生、研究生',
+    summary: '在学工平台办理学生事务，并从“我的申请”查看已经提交的流程和审批进度。',
+    steps: [
+      '在学工登录页选择“统一身份认证”。',
+      '按本人身份查找相应事务；办理后在“我的申请”等个人流程入口查看进度。',
+      '打开“我的申请”，选择已提交的事项查看当前审批节点。',
+    ],
+    keywords: '学工系统 学生事务 请假 奖学金 助学金 审批进度 我的申请 申请进度 待办 证明 成绩单 在读证明',
+    source: '厦门大学学工平台',
+    sourceUrl: 'https://xmuxg.xmu.edu.cn/login',
+    serviceTitle: '进入学工平台',
+    serviceUrl: 'https://xmuxg.xmu.edu.cn/login',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-25',
+    id: 'mail',
+    kind: CampusGuideKind.service,
+    title: '学生邮箱',
+    category: '网络与账号',
+    audience: '具有学生邮箱账号的学生',
+    summary: '登录学生邮箱收发邮件，或在信网中心查看开通、找回密码与邮件客户端设置方法。',
+    steps: ['使用学校公布的学生邮箱入口。', '确认输入的是邮箱账号和对应密码。', '开通、找回及客户端设置查看信网中心电子邮件服务指南。'],
+    sections: [
+      CampusGuideSection(
+        title: '首次启用学生邮箱',
+        paragraphs: [
+          '2009年9月之后入学的学生无需另行申请，邮箱地址为“学号@stu.xmu.edu.cn”。',
+          '先登录 i 厦大修改绑定邮箱密码，再用该密码进入学生邮箱。之后也可回 i 厦大修改邮箱密码。',
+        ],
+      ),
+    ],
+    links: [
+      CampusGuideLink(
+        title: '启用或修改邮箱密码',
+        url: 'https://i2.xmu.edu.cn/',
+        detail: '统一身份认证后修改绑定邮箱密码',
+      ),
+    ],
+    keywords: '校园邮箱 学生邮箱 邮箱登录 邮箱密码 邮件 email mail',
+    source: '厦门大学信息与网络中心',
+    sourceUrl: 'https://inc.xmu.edu.cn/fwzn2/dzyj.htm',
+    serviceTitle: '打开学生邮箱',
+    serviceUrl: 'https://mail.stu.xmu.edu.cn/',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'freshmen',
+    kind: CampusGuideKind.service,
+    serviceTitle: '打开本研新生手册',
+    serviceUrl: 'https://informatics.xmu.edu.cn/welcome/index.html',
+    title: '信息学院新生手册',
+    category: '新生与资料',
+    audience: '信息学院本科、研究生新生',
+    summary: '信息学院整理的入学手册，分本科和研究生版本，包含学习、证件、生活与常用网址。',
+    steps: ['先选择本科或研究生版本。', '按章节查找证件、学习、出行或生活问题。', '在常用网址章节进入对应学校服务。'],
+    keywords: '新生入学 新生手册 研究生手册 军训 证件 就医 食堂 入学指南',
+    source: '厦门大学信息学院新生答疑平台',
+    sourceUrl: 'https://informatics.xmu.edu.cn/welcome/index.html',
+  ),
+  CampusGuide(
+    checkedAt: '2026-11-24',
+    id: 'community-wiki',
+    kind: CampusGuideKind.directory,
+    serviceTitle: '浏览社区资料目录',
+    serviceUrl: 'https://github.com/XMU-Helper/home',
+    title: '厦门大学攻略大全',
+    category: '新生与资料',
+    audience: '需要经验资料的厦大学生',
+    summary: '按主题汇集课程资料、学习经验、图书馆资源和常用网站。',
+    steps: ['按主题浏览社区目录，查看原始来源与文章时间。', '需要办理学业事项时，可继续阅读本应用“学习与学业”主题。'],
+    keywords: '百科 wiki 攻略大全 学习资料 转专业 辅修 专业分流 竞赛 社区经验',
+    links: [
+      CampusGuideLink(
+        title: '常用网站合集',
+        url: 'https://github.com/XMU-Helper/home/blob/main/常用网站合集.md',
+        detail: '按教学、生活、IT、图书馆与后勤分类查找',
+      ),
+      CampusGuideLink(
+        title: '图书馆资料目录',
+        url: 'https://github.com/XMU-Helper/home/tree/main/图书馆',
+        detail: '查找读者手册和相关资源原始入口',
+      ),
+    ],
+    source: 'XMU-Helper 社区',
+    sourceUrl: 'https://github.com/XMU-Helper/home',
+    community: true,
+  ),
+];
+
+final campusGuides = List<CampusGuide>.unmodifiable([
+  ..._coreCampusGuides.where((guide) => guide.id != 'repair'),
+  ...campusAcademicGuides,
+  ...campusServiceGuides.where((guide) => guide.id != 'services-campus-card'),
+]);

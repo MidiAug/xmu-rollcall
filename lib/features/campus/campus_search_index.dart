@@ -1,8 +1,12 @@
 import 'package:xmu_rollcall/features/lectures/lecture_page.dart';
 import 'package:xmu_rollcall/features/classrooms/classroom_page.dart';
 import 'package:xmu_rollcall/features/lifestyle/life_services_page.dart';
+export 'campus_search_match.dart';
 import 'package:xmu_rollcall/features/logistics/logistics_page.dart';
 import 'campus_calendar_page.dart';
+import 'campus_guides_page.dart';
+import 'campus_knowledge.dart';
+import 'package:xmu_rollcall/features/academic/academic_progress_page.dart';
 import 'package:flutter/material.dart';
 import 'package:xmu_rollcall/core/theme/app_icons.dart';
 import 'package:xmu_rollcall/features/grades/gpa_page.dart';
@@ -32,17 +36,14 @@ class CampusSearchEntry {
   final String? url;
 }
 
-bool campusSearchMatches(String query, String content) {
-  String clean(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'[\s，。？！?、（）()]'), '');
-  final q = clean(
-    query,
-  ).replaceAll(RegExp('怎么算|怎么用|怎么|如何|在哪|打开|查询|使用|我要|帮我|设置|说明|帮助'), '');
-  return q.isEmpty || clean(content).contains(q);
-}
-
 List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
-  CampusSearchEntry('厦大教室', '预约、自习、讲座与教室服务', '厦大教室 座位预约 研讨室预约 自习 空教室 讲座 楼层 教室介绍 失物招领 意见建议', AppIcons.building, page: (_) => const ClassroomsPage()),
+  CampusSearchEntry(
+    '厦大教室',
+    '预约、自习、讲座与教室服务',
+    '厦大教室 座位预约 研讨室预约 自习 空教室 讲座 楼层 教室介绍 失物招领 意见建议',
+    AppIcons.building,
+    page: (_) => const ClassroomsPage(),
+  ),
   CampusSearchEntry(
     '生活服务',
     '校园卡、账单与宿舍电费',
@@ -56,6 +57,21 @@ List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
     '报修 后勤 宿舍维修 水电维修 工单 维修进度 投诉 建议 咨询 表扬 后勤消息',
     AppIcons.building,
     page: (_) => const LogisticsPage(),
+  ),
+  CampusSearchEntry(
+    '培养完成情况',
+    '本研要求学分与完成进度',
+    '培养完成 学业完成 学分进度 毕业学分 已获学分 尚缺学分',
+    AppIcons.serviceProgress,
+    page: (_) => const AcademicProgressPage(),
+    help: '按当前账号连接本科或研究生教务，查看要求、完成与尚缺学分。已选学分与已完成学分分别列示。',
+  ),
+  CampusSearchEntry(
+    '厦大指南',
+    '学校平台知识、办事与快捷入口',
+    '指南 百科 平台导航 校园知识 常用网站 办事指南',
+    AppIcons.serviceGuides,
+    page: (_) => const CampusGuidesPage(),
   ),
   CampusSearchEntry(
     '学年校历',
@@ -155,29 +171,16 @@ List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
   ),
 ];
 
-const campusSearchGuides = [
-  CampusSearchEntry(
-    '校园网与密码',
-    '厦大信息与网络中心  官方指南',
-    '校园网 WiFi XMUNET VPN 密码 统一认证',
-    AppIcons.info,
-    url: 'https://inc.xmu.edu.cn/info/1431/9562.htm',
-  ),
-  CampusSearchEntry(
-    '校园卡服务',
-    '厦大信息与网络中心  官方入口',
-    '校园卡 充值 补卡 数字校园卡',
-    AppIcons.info,
-    url: 'https://inc.xmu.edu.cn/fwzn2/xyk.htm',
-  ),
-  CampusSearchEntry(
-    '信息学院新生手册',
-    '本科 / 研究生分册  适用范围见原文',
-    '新生 学校 办事 研究生 本科 生活 交通',
-    AppIcons.document,
-    url: 'https://informatics.xmu.edu.cn/welcome/index.html',
-  ),
-  CampusSearchEntry(
+List<CampusSearchEntry> get campusSearchGuides => [
+  for (final guide in campusGuides)
+    CampusSearchEntry(
+      guide.title,
+      guide.summary,
+      guide.searchText,
+      AppIcons.document,
+      page: (_) => CampusGuidePage(guide: guide),
+    ),
+  const CampusSearchEntry(
     '学校信息门户',
     '前往厦大官方服务入口办理',
     '办事 证明 门户 服务大厅',

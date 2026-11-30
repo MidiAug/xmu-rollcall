@@ -4,6 +4,8 @@ import 'package:xmu_rollcall/features/rollcall/rollcall_account.dart';
 import '../fixtures/preview_fonts.dart';
 import 'package:xmu_rollcall/features/schedule/academic_providers.dart';
 import 'dart:io';
+import 'dart:convert';
+import 'package:xmu_rollcall/features/academic/academic_student_profile_provider.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 
@@ -108,7 +110,20 @@ Widget _app({
 }) {
   return ProviderScope(
     overrides: [
-      secureStoreProvider.overrideWithValue(SecureStore.memory()),
+      secureStoreProvider.overrideWithValue(
+        SecureStore.memory({
+          academicStudentProfileKey(1): jsonEncode(
+            AcademicStudentProfile(
+              college: college,
+              major: '软件工程',
+              year: 2024,
+              department: '计算机科学与技术系',
+              educationLevel: '硕士',
+              studentCategory: '硕士专业学位研究生',
+            ).toJson(),
+          ),
+        }),
+      ),
       academicCachedScheduleProvider(1).overrideWith(
         (ref) async => AcademicSchedule(
           term: '20261',
@@ -600,7 +615,7 @@ void main() {
         reason:
             'The page title and bottom navigation both name this destination',
       );
-      expect(find.text('信息学院'), findsOneWidget);
+      expect(find.text('信息学院'), findsNothing);
       expect(find.byType(CircleAvatar), findsNothing);
       expect(tester.widget<Text>(find.text('测试同学')).style?.fontSize, 16);
       expect(find.text('退出'), findsNothing);
@@ -610,12 +625,23 @@ void main() {
       );
       container.read(selectedRollcallAccountProvider.notifier).state = 2;
       await tester.pumpAndSettle();
-      expect(find.text('信息学院'), findsOneWidget);
+      expect(find.text('信息学院'), findsNothing);
       expect(find.text('其他账号学院'), findsNothing);
       await capture(tester, key, 'mobile-account-${dark ? 'dark' : 'light'}');
       await tester.tap(find.byKey(const ValueKey('android-profile-summary')));
       await tester.pumpAndSettle();
       expect(find.text('退出登录'), findsOneWidget);
+      expect(find.text('学院'), findsOneWidget);
+      expect(find.text('专业'), findsOneWidget);
+      expect(find.text('软件工程'), findsOneWidget);
+      expect(find.text('2024级'), findsOneWidget);
+      expect(find.text('院系'), findsOneWidget);
+      expect(find.text('计算机科学与技术系'), findsOneWidget);
+      expect(find.text('培养层次'), findsOneWidget);
+      expect(find.text('硕士'), findsOneWidget);
+      expect(find.text('学生类别'), findsOneWidget);
+      expect(find.text('硕士专业学位研究生'), findsOneWidget);
+      await capture(tester, key, 'mobile-account-details');
       expect(find.text('测试同学'), findsNWidgets(2));
       await capture(tester, key, 'account-management-r22-$dark');
       await tester.tap(find.byTooltip('返回'));
@@ -641,10 +667,7 @@ void main() {
         matching: find.byType(SettingsRow),
       );
       expect(tester.getSize(row).height, 60);
-      expect(
-        find.byKey(const ValueKey('profile-college')),
-        platform == TargetPlatform.android ? findsOneWidget : findsNothing,
-      );
+      expect(find.byKey(const ValueKey('profile-college')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
@@ -669,10 +692,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('profile-college')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-college')), findsNothing);
     await capture(tester, key, 'mobile-account-narrow');
     await tester.tap(find.byKey(const ValueKey('android-profile-summary')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('退出登录'),
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('退出登录'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xmu_rollcall/app/app_dialogs.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
+import 'package:xmu_rollcall/core/cache/feature_session_cache.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'logistics_form_models.dart';
 import 'logistics_form_widgets.dart';
@@ -19,12 +20,56 @@ class LogisticsMessagesPage extends ConsumerStatefulWidget {
 
 class _LogisticsMessagesPageState extends ConsumerState<LogisticsMessagesPage>
     with LogisticsIdentityPage<LogisticsMessagesPage> {
+  static const _cacheKey = 'logistics:messages';
+  static const _ttl = Duration(minutes: 5);
+
   final rows = <LogisticsMessage>[];
   int page = 0, total = 0;
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached =
+        cache.get<({List<LogisticsMessage> rows, int page, int total})>(
+          _cacheKey,
+        );
+    if (cached != null) {
+      rows.addAll(cached.data.rows);
+      page = cached.data.page;
+      total = cached.data.total;
+      if (!cache.isFresh(_cacheKey, _ttl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final result = await ref
+          .read(logisticsProvider.notifier)
+          .run((c) => c.messagePage(1));
+      final parsed = (result['rows'] as List)
+          .map((v) => LogisticsMessage(v as Map<String, dynamic>))
+          .toList();
+      if (!current) return;
+      final nextTotal = (result['total'] as num).toInt();
+      ref.read(featureSessionCacheProvider).put(_cacheKey, (
+        rows: List<LogisticsMessage>.of(parsed),
+        page: 1,
+        total: nextTotal,
+      ));
+      setState(() {
+        rows
+          ..clear()
+          ..addAll(parsed);
+        page = 1;
+        total = nextTotal;
+      });
+    } catch (_) {
+      // Keep cached messages on background refresh failure.
+    }
   }
 
   Future<void> load({bool more = false}) => perform(() async {
@@ -40,6 +85,11 @@ class _LogisticsMessagesPageState extends ConsumerState<LogisticsMessagesPage>
     rows.addAll(parsed);
     page = next;
     total = (result['total'] as num).toInt();
+    ref.read(featureSessionCacheProvider).put(_cacheKey, (
+      rows: List<LogisticsMessage>.of(rows),
+      page: page,
+      total: total,
+    ));
   });
   @override
   Widget build(BuildContext context) {
@@ -163,12 +213,56 @@ class LogisticsFeedbackPage extends ConsumerStatefulWidget {
 
 class _LogisticsFeedbackPageState extends ConsumerState<LogisticsFeedbackPage>
     with LogisticsIdentityPage<LogisticsFeedbackPage> {
+  static const _cacheKey = 'logistics:feedback';
+  static const _ttl = Duration(minutes: 5);
+
   final rows = <LogisticsFeedback>[];
   int page = 0, total = 0;
   @override
   void initState() {
     super.initState();
-    unawaited(load());
+    final cache = ref.read(featureSessionCacheProvider);
+    final cached =
+        cache.get<({List<LogisticsFeedback> rows, int page, int total})>(
+          _cacheKey,
+        );
+    if (cached != null) {
+      rows.addAll(cached.data.rows);
+      page = cached.data.page;
+      total = cached.data.total;
+      if (!cache.isFresh(_cacheKey, _ttl)) {
+        unawaited(_revalidate());
+      }
+    } else {
+      unawaited(load());
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final result = await ref
+          .read(logisticsProvider.notifier)
+          .run((c) => c.feedbackPosts(1));
+      final parsed = (result['rows'] as List)
+          .map((v) => LogisticsFeedback(v as Map<String, dynamic>))
+          .toList();
+      if (!current) return;
+      final nextTotal = (result['total'] as num).toInt();
+      ref.read(featureSessionCacheProvider).put(_cacheKey, (
+        rows: List<LogisticsFeedback>.of(parsed),
+        page: 1,
+        total: nextTotal,
+      ));
+      setState(() {
+        rows
+          ..clear()
+          ..addAll(parsed);
+        page = 1;
+        total = nextTotal;
+      });
+    } catch (_) {
+      // Keep cached feedback records on background refresh failure.
+    }
   }
 
   Future<void> load({bool more = false}) => perform(() async {
@@ -184,6 +278,11 @@ class _LogisticsFeedbackPageState extends ConsumerState<LogisticsFeedbackPage>
     rows.addAll(parsed);
     page = next;
     total = (result['total'] as num).toInt();
+    ref.read(featureSessionCacheProvider).put(_cacheKey, (
+      rows: List<LogisticsFeedback>.of(rows),
+      page: page,
+      total: total,
+    ));
   });
   @override
   Widget build(BuildContext context) {
@@ -312,6 +411,9 @@ class _LogisticsFeedbackDetailPageState
       await ref
           .read(logisticsProvider.notifier)
           .run((c) => c.deleteFeedback(widget.feedback.id, reason));
+      if (current) {
+        ref.read(featureSessionCacheProvider).invalidate('logistics:feedback');
+      }
       if (mounted && current) Navigator.of(context).pop();
     });
   }

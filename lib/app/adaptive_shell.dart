@@ -90,6 +90,29 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     _routeObservers[d]?.resetToRoot();
   }
 
+  void _openDesktopSearch() {
+    AppShellSelect.closeAll();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final nav = _navKeys[_current]?.currentState;
+    if (nav != null) {
+      nav.push(
+        AppPageRoutes.build(
+          const CampusSearchPage(),
+          reduceMotion: MediaQuery.disableAnimationsOf(context),
+          touch: false,
+        ),
+      );
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      AppPageRoutes.build(
+        const CampusSearchPage(),
+        reduceMotion: MediaQuery.disableAnimationsOf(context),
+        touch: false,
+      ),
+    );
+  }
+
   Future<void> _selectDestination(
     AppDestination d, {
     required bool resetCurrent,
@@ -104,8 +127,15 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
           ? await permission
           : permission;
       if (!allowed || !mounted) return;
-      _resetRoutes(_current);
-      if (d != _current) _resetRoutes(d);
+      final wide = MediaQuery.sizeOf(context).width >= AppLayout.shellBreakpoint;
+      // On desktop, preserve nested subpage stacks across tab switches; only
+      // pop to root when re-tapping the active tab.
+      if (!wide || d == _current) {
+        _resetRoutes(_current);
+      }
+      if (!wide && d != _current) {
+        _resetRoutes(d);
+      }
       setState(() {
         _visited.add(d);
         _current = d;
@@ -219,6 +249,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             ),
                             current: _current,
                             onSelect: _onSelect,
+                            onSearch: _openDesktopSearch,
                             userLabel: authSummary.name,
                             accountControl: authSummary.isSignedIn
                                 ? RollcallAccountMenu(
@@ -276,6 +307,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             ),
           )
         : Scaffold(
+            extendBody: true,
             resizeToAvoidBottomInset: false,
             backgroundColor: p.pageBackground(context),
             body: Column(
@@ -331,7 +363,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             ),
           );
 
-    return ShellTabExitScope(
+    final shell = ShellTabExitScope(
       controller: _tabExit,
       child: ShellTabScope(
         current: _current,
@@ -365,6 +397,16 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
           ),
         ),
       ),
+    );
+    if (!wide) return shell;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _openDesktopSearch,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _openDesktopSearch,
+      },
+      child: shell,
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/app/app_checkbox.dart';
 import 'package:xmu_rollcall/app/app_switch.dart';
 import 'package:xmu_rollcall/core/theme/app_theme.dart';
+import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'package:xmu_rollcall/features/rollcall/radar_place_card.dart';
 import '../fixtures/preview_fonts.dart';
 
@@ -41,6 +42,87 @@ void main() {
     }
   });
   for (final dark in [false, true]) {
+    testWidgets(
+      'shared navigation row restores keyboard focus but clears pointer feedback dark=$dark',
+      (tester) async {
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+        const key = ValueKey('navigation-row');
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => SettingsRow(
+                  key: key,
+                  focusNode: focus,
+                  title: '查看详情',
+                  trailing: const Icon(AppIcons.right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SubpageScaffold(
+                        title: '详情',
+                        body: Text('详情正文'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final row = find.byKey(key);
+        CustomPainter? outline() => tester
+            .widget<CustomPaint>(
+              find
+                  .descendant(of: row, matching: find.byType(CustomPaint))
+                  .first,
+            )
+            .foregroundPainter;
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, true);
+        expect(outline(), isNotNull);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text('详情正文'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(outline(), isNotNull);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('返回'));
+        await tester.pumpAndSettle();
+        expect(outline(), isNull);
+        final idle = tester
+            .widget<Icon>(
+              find.descendant(of: row, matching: find.byIcon(AppIcons.right)),
+            )
+            .color;
+        final gesture = await tester.startGesture(tester.getCenter(row));
+        await tester.pump();
+        await gesture.moveTo(const Offset(790, 590));
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+        expect(find.text('详情正文'), findsNothing);
+        expect(outline(), isNull);
+        expect(
+          tester
+              .widget<Icon>(
+                find.descendant(of: row, matching: find.byIcon(AppIcons.right)),
+              )
+              .color,
+          idle,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
     testWidgets('native controls keep arrow and text keeps I-beam dark=$dark', (
       tester,
     ) async {

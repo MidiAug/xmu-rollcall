@@ -19,6 +19,9 @@ void main() {
         'exams_v1_1_1_20261': 'exam cache',
         'exams_v1_1_2_20261_attempt': 10,
         'exams_v1_2_2_20262_failure': 10,
+        'academic_progress_v1_1_1': 'progress cache',
+        'academic_progress_v1_1_2_attempt': 10,
+        'academic_progress_v1_2_2_failure': 10,
         'academic_failure_kind_2': 'request',
         'academic_attempt_2': 10,
       });
@@ -55,6 +58,9 @@ void main() {
       expect(prefs.containsKey('exams_v1_1_1_20261'), isFalse);
       expect(prefs.containsKey('exams_v1_1_2_20261_attempt'), isFalse);
       expect(prefs.containsKey('exams_v1_2_2_20262_failure'), isFalse);
+      expect(prefs.containsKey('academic_progress_v1_1_1'), isFalse);
+      expect(prefs.containsKey('academic_progress_v1_1_2_attempt'), isFalse);
+      expect(prefs.containsKey('academic_progress_v1_2_2_failure'), isFalse);
       expect(prefs.containsKey('academic_failure_kind_2'), isFalse);
       expect(prefs.containsKey('academic_attempt_2'), isFalse);
     },

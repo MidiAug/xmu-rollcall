@@ -81,10 +81,12 @@ class AppPageViewport extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final gutter = AppDensity.isTouch(context)
+      final touch = AppDensity.isTouch(context);
+      final gutter = touch
           ? 0.0
           : ((bounds.maxWidth - maxWidth) / 2).clamp(0.0, double.infinity);
-      return builder(context, EdgeInsets.symmetric(horizontal: gutter));
+      final bottom = touch ? MediaQuery.paddingOf(context).bottom : 0.0;
+      return builder(context, EdgeInsets.fromLTRB(gutter, 0, gutter, bottom));
     },
   );
 }

@@ -1,5 +1,5 @@
-import 'package:xmu_rollcall/features/lectures/lecture_provider.dart';
 import 'package:xmu_rollcall/features/lectures/lecture_requirement_provider.dart';
+import 'package:xmu_rollcall/features/lectures/lecture_provider.dart';
 import 'package:xmu_rollcall/features/classrooms/classroom_providers.dart';
 import 'package:xmu_rollcall/features/campus_card/electricity_provider.dart';
 import 'package:xmu_rollcall/features/campus_card/campus_card_providers.dart';
@@ -10,6 +10,7 @@ import 'package:xmu_rollcall/features/logistics/logistics_provider.dart';
 import 'package:xmu_rollcall/core/cache/cache_revisions.dart';
 import 'package:xmu_rollcall/features/campus/campus_summary_providers.dart';
 import 'package:xmu_rollcall/features/exams/exam_providers.dart';
+import 'package:xmu_rollcall/features/academic/academic_progress_provider.dart';
 import 'package:xmu_rollcall/features/grades/grade_providers.dart';
 import 'package:xmu_rollcall/features/homework/homework_overview.dart';
 import 'package:xmu_rollcall/features/schedule/academic_providers.dart';
@@ -70,11 +71,13 @@ Future<void> clearRemoteCourseData(WidgetRef ref) async {
   ref.read(academicRevisionProvider.notifier).state++;
   ref.read(homeworkCacheRevisionProvider.notifier).state++;
   ref.read(lectureCacheRevisionProvider.notifier).state++;
+  ref.read(academicProgressCacheRevisionProvider.notifier).state++;
   ref.invalidate(campusCachedDataProvider);
   ref.invalidate(homeworkOverviewProvider);
   ref.invalidate(homeworkSubmissionProvider);
   ref.invalidate(gradeSnapshotProvider);
   ref.invalidate(examSnapshotProvider);
+  ref.invalidate(academicProgressProvider);
 }
 
 /// Watches auth transitions and clears owner remote memory on logout / account switch.

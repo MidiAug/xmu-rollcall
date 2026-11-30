@@ -103,7 +103,7 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
       });
     });
     final requirement = ref.watch(lectureRequirementProvider);
-    final plan = requirement.isReloading ? null : requirement.valueOrNull;
+    final plan = requirement.valueOrNull;
     final state = ref.watch(lectureProvider),
         notifier = ref.read(lectureProvider.notifier);
     return SubpageScaffold(
@@ -126,11 +126,12 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
         ),
       ],
       body: AppPageViewport(
-        maxWidth: AppLayout.readingMaxWidth,
+        maxWidth: AppLayout.workspaceMaxWidth,
         builder: (context, insets) => ListView(
           padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
           children: [
             state.when(
+              skipLoadingOnReload: state.hasValue,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Panel(
                 child: Column(
@@ -149,39 +150,122 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
               ),
               data: (page) {
                 final rows = [...page.rows, ..._extra];
+                final palette = AppPalette.of(context);
+                final count = page.successCount;
+                final minimum = plan?.minimum;
+                final remaining =
+                    (count != null && minimum != null && minimum > count)
+                    ? minimum - count
+                    : 0;
+                final reached =
+                    count != null && minimum != null && count >= minimum;
+                final desktop = !AppDensity.isTouch(context);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (page.successCount != null) ...[
-                      AppMetric(
-                        label: '已参加',
-                        value: plan?.minimum == null
-                            ? '${page.successCount}场'
-                            : '${page.successCount}/${plan!.minimum}',
-                      ),
-                      const SizedBox(height: AppSpace.lg),
-                    ],
-                    if (plan != null) ...[
-                      SettingsSection(
-                        padTop: false,
-                        hasLeading: false,
-                        children: [
-                          SettingsRow(
-                            title: '培养方案要求',
-                            subtitle: plan.minimum == null
-                                ? plan.title
-                                : '至少 ${plan.minimum}场',
-                            trailing: const Icon(AppIcons.right, size: 14),
-                            onTap: () => showDialog<void>(
-                              context: context,
-                              builder: (ctx) => AppNoticeDialog(
-                                title: plan.title,
-                                message: plan.description,
-                                onClose: () => Navigator.of(ctx).pop(),
-                              ),
+                    if (count != null || plan != null) ...[
+                      AppGlassSurface(
+                        hero: true,
+                        blur: 0,
+                        opacity: 1,
+                        padding: EdgeInsets.all(
+                          desktop ? AppSpace.lg : AppSpace.md,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (count != null &&
+                                    minimum != null &&
+                                    minimum > 0) ...[
+                                  AppRingChart(
+                                    progress: (count / minimum).clamp(0.0, 1.0),
+                                    size: 58,
+                                    strokeWidth: 5.5,
+                                    color: reached
+                                        ? palette.success
+                                        : palette.dataAccent,
+                                    semanticsLabel: '讲座达标进度',
+                                    center: Text(
+                                      '${((count / minimum) * 100).round().clamp(0, 100)}%',
+                                      style: AppTypography.caption.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: reached
+                                            ? palette.success
+                                            : palette.ink,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpace.md),
+                                ],
+                                if (count != null)
+                                  Expanded(
+                                    child: Wrap(
+                                      spacing: AppSpace.md,
+                                      runSpacing: AppSpace.xs,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.end,
+                                      children: [
+                                        AppMetric(
+                                          label: '已参加',
+                                          value: minimum == null
+                                              ? '$count场'
+                                              : '$count/$minimum',
+                                          valueSize: 28,
+                                          valueColor: palette.dataAccent,
+                                        ),
+                                        if (minimum != null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 4,
+                                            ),
+                                            child: AppStatusBadge(
+                                              reached
+                                                  ? '已达标'
+                                                  : '还差 $remaining 场',
+                                              tone: reached
+                                                  ? AppStatusTone.success
+                                                  : AppStatusTone.accent,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                if (plan != null)
+                                  AppButton(
+                                    label: '培养方案要求',
+                                    compact: true,
+                                    kind: AppButtonKind.secondary,
+                                    onPressed: () => showDialog<void>(
+                                      context: context,
+                                      builder: (ctx) => AppNoticeDialog(
+                                        title: plan.title,
+                                        message: plan.minimum != null
+                                            ? '最低要求：至少 ${plan.minimum} 场\n\n${plan.description}'
+                                            : plan.description,
+                                        onClose: () => Navigator.of(ctx).pop(),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
-                        ],
+                            if (count == null && plan != null) ...[
+                              const SizedBox(height: AppSpace.xs),
+                              Text(
+                                plan.title,
+                                style: AppTypography.caption.copyWith(
+                                  color: palette.muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: AppSpace.lg),
                     ],
@@ -189,6 +273,7 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
                       const EmptyHint(icon: AppIcons.calendar, title: '暂无讲座记录')
                     else
                       SettingsSection(
+                        header: '参加记录',
                         padTop: false,
                         hasLeading: false,
                         children: [
@@ -196,20 +281,44 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
                             SettingsRow(
                               title: row.title,
                               truncateTitle: true,
-                              subtitle: [
-                                _when(row.start),
-                                row.address,
-                                if (row.state.isNotEmpty && row.state != '成功')
-                                  row.state,
-                              ].where((s) => s.isNotEmpty).join('\n'),
+                              subtitle: desktop
+                                  ? [
+                                      row.address,
+                                      if (row.state.isNotEmpty &&
+                                          row.state != '成功')
+                                        row.state,
+                                    ].where((s) => s.isNotEmpty).join(' ')
+                                  : [
+                                      _when(row.start),
+                                      row.address,
+                                      if (row.state.isNotEmpty &&
+                                          row.state != '成功')
+                                        row.state,
+                                    ].where((s) => s.isNotEmpty).join('\n'),
+                              trailing: desktop
+                                  ? Text(
+                                      _when(row.start),
+                                      style: AppTypography.caption.copyWith(
+                                        color: palette.muted,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    )
+                                  : null,
                             ),
                         ],
                       ),
                     if ((_hasLoadedMore ? _next : page.nextPage) != null)
-                      AppButton(
-                        kind: AppButtonKind.secondary,
-                        label: _loadingMore ? '加载中' : '加载更多',
-                        onPressed: _loadingMore ? null : () => _more(page),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.md),
+                        child: Center(
+                          child: AppButton(
+                            kind: AppButtonKind.secondary,
+                            label: _loadingMore ? '加载中' : '加载更多',
+                            onPressed: _loadingMore ? null : () => _more(page),
+                          ),
+                        ),
                       ),
                   ],
                 );

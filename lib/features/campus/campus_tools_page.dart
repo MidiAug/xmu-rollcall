@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:xmu_rollcall/features/logistics/logistics_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xmu_rollcall/features/browser/campus_website.dart';
+import 'package:xmu_rollcall/app/app_service_symbol.dart';
 import 'package:xmu_rollcall/app/app_service_tile.dart';
 import 'campus_calendar_page.dart';
-import 'package:xmu_rollcall/features/lifestyle/life_services_page.dart';
+import 'campus_guides_page.dart';
+import 'package:xmu_rollcall/features/academic/academic_progress_page.dart';
 import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/app/destinations.dart';
@@ -17,8 +19,19 @@ import 'package:xmu_rollcall/features/grades/gpa_page.dart';
 import 'package:xmu_rollcall/features/exams/exam_page.dart';
 import 'package:xmu_rollcall/features/homework/homework_providers.dart';
 import 'package:xmu_rollcall/features/location/account_campus_atlas_page.dart';
+import 'package:xmu_rollcall/features/lifestyle/life_services_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_grading_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_widgets.dart';
+
+/// Extensible semantic domains for the Campus Tools directory.
+enum CampusToolGroup {
+  academic('学业与教务'),
+  campus('校园与生活'),
+  teaching('研究生');
+
+  const CampusToolGroup(this.label);
+  final String label;
+}
 
 /// Built-in tool descriptors are the extension seam. No phantom future services.
 class CampusTool {
@@ -28,73 +41,122 @@ class CampusTool {
     required this.description,
     required this.icon,
     required this.page,
+    required this.group,
+    this.tone = AppServiceTone.primary,
     this.trailing,
   });
   final String id, title, description;
   final IconData icon;
   final WidgetBuilder page;
+  final CampusToolGroup group;
+  final AppServiceTone tone;
+
+  /// 列表条目右侧的摘要（如生活服务的上次余额）。
   final Widget? trailing;
 }
 
 // A getter lets hot reload pick up newly added built-in tools as well.
 List<CampusTool> get campusTools => <CampusTool>[
   CampusTool(
-    id: 'campus-map',
-    title: '校园地图',
-    description: '三校区楼宇与地点',
-    icon: AppIcons.serviceMap,
-    page: (_) => const AccountCampusAtlasPage(),
-  ),
-  CampusTool(
-    id: 'exams',
-    title: '考试安排',
-    description: '本科考试时间与地点',
-    icon: AppIcons.serviceExams,
-    page: (_) => const ExamPage(),
+    id: 'academic-progress',
+    title: '培养完成情况',
+    description: '本研要求学分与完成进度',
+    icon: AppIcons.serviceProgress,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.primary,
+    page: (_) => const AcademicProgressPage(),
+    trailing: const AcademicProgressCreditsTrailing(),
   ),
   CampusTool(
     id: 'gpa',
     title: 'GPA 计算器',
     description: '成绩查询与绩点计算',
     icon: AppIcons.serviceGpa,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.indigo,
     page: (_) => const GpaPage(),
+  ),
+  CampusTool(
+    id: 'exams',
+    title: '考试安排',
+    description: '本科考试时间与地点',
+    icon: AppIcons.serviceExams,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.primary,
+    page: (_) => const ExamPage(),
+  ),
+  CampusTool(
+    id: 'lectures',
+    title: '学术讲座',
+    description: '讲座参加记录与培养要求',
+    icon: AppIcons.serviceLectures,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.indigo,
+    page: (_) => const LecturesPage(),
+    trailing: const LectureProgressTrailing(),
   ),
   CampusTool(
     id: 'calendar',
     title: '学年校历',
     description: '学期安排与教学周',
     icon: AppIcons.serviceCalendar,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.teal,
     page: (_) => const CampusCalendarPage(),
   ),
-  CampusTool(
-    id: 'lectures',
-    title: '学术讲座',
-    description: '',
-    icon: AppIcons.calendar,
-    page: (_) => const LecturesPage(),
-    trailing: const LectureProgressTrailing(),
-  ),
-  CampusTool(id: 'classrooms', title: '厦大教室', description: '预约、自习、讲座与教室服务', icon: AppIcons.building, page: (_) => const ClassroomsPage()),
   CampusTool(
     id: 'life-services',
     title: '生活服务',
     description: '校园卡、账单与宿舍电费',
     icon: AppIcons.serviceCard,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.emerald,
     page: (_) => const LifeServicesPage(),
     trailing: const LifeServiceBalancesTrailing(),
+  ),
+  CampusTool(
+    id: 'classrooms',
+    title: '厦大教室',
+    description: '预约、自习、讲座与教室服务',
+    icon: AppIcons.serviceClassrooms,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.teal,
+    page: (_) => const ClassroomsPage(),
   ),
   CampusTool(
     id: 'logistics',
     title: '智慧后勤',
     description: '我的报修、处理进度与意见反馈',
-    icon: AppIcons.building,
+    icon: AppIcons.serviceLogistics,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.amber,
     page: (_) => const LogisticsPage(),
+  ),
+  CampusTool(
+    id: 'campus-map',
+    title: '校园地图',
+    description: '三校区楼宇与地点',
+    icon: AppIcons.serviceMap,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.emerald,
+    page: (_) => const AccountCampusAtlasPage(),
+  ),
+  CampusTool(
+    id: 'campus-guides',
+    title: '厦大指南',
+    description: '平台知识、办事与官方入口',
+    icon: AppIcons.serviceGuides,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.indigo,
+    page: (_) => const CampusGuidesPage(),
   ),
   CampusTool(
     id: 'ta-grading',
     title: '修改作业',
     description: '助教查看作业进度、打包下载与 CSV 批量评分',
     icon: AppIcons.serviceGrading,
+    group: CampusToolGroup.teaching,
+    tone: AppServiceTone.amber,
     page: (_) => const TaGradingPage(),
   ),
 ];
@@ -154,61 +216,67 @@ class _CampusToolsPageState extends ConsumerState<CampusToolsPage>
                 ),
                 child: LayoutBuilder(
                   builder: (context, bounds) {
-                    final columns = touch || bounds.maxWidth >= 580 ? 2 : 1;
-                    final gap = touch ? AppSpace.sm : AppSpace.md;
+                    final columns = !touch && bounds.maxWidth >= 760
+                        ? 3
+                        : touch || bounds.maxWidth >= 520
+                        ? 2
+                        : 1;
+                    final gap = touch ? AppSpace.sm : AppSpace.sm;
                     final tileWidth =
                         (bounds.maxWidth - gap * (columns - 1)) / columns;
-                    Widget group(
-                      String title,
-                      Iterable<CampusTool> entries,
-                    ) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!touch || title == '助教')
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpace.sm),
-                            child: Text(
-                              title,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: p.muted,
-                                  ),
-                            ),
-                          ),
-                        Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
+                    Widget group(String title, Iterable<CampusTool> entries) =>
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final tool in entries)
-                              SizedBox(
-                                width: tileWidth,
-                                child: AppServiceTile(
-                                  key: ValueKey('tool-${tool.id}'),
-                                  title:
-                                      tool.id == 'ta-grading' &&
-                                          taIsMobile(context)
-                                      ? '助教作业'
-                                      : tool.title,
-                                  description: tool.id == 'ta-grading'
-                                      ? taIsMobile(context)
-                                            ? '提交情况与批改进度'
-                                            : '作业打包下载与批量评分'
-                                      : tool.description,
-                                  icon: tool.icon,
-                                  trailing: tool.trailing,
-                                  compact: !touch,
-                                  showDescription: !touch && tool.description.isNotEmpty,
-                                  onPressed: () => AppPageRoutes.push(
-                                    context,
-                                    tool.page(context),
-                                  ),
+                            if (!touch || title == '助教')
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpace.xs,
+                                ),
+                                child: Text(
+                                  title,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: p.muted,
+                                      ),
                                 ),
                               ),
+                            Wrap(
+                              spacing: gap,
+                              runSpacing: gap,
+                              children: [
+                                for (final tool in entries)
+                                  SizedBox(
+                                    width: tileWidth,
+                                    child: AppServiceTile(
+                                      key: ValueKey('tool-${tool.id}'),
+                                      title:
+                                          tool.id == 'ta-grading' &&
+                                              taIsMobile(context)
+                                          ? '助教作业'
+                                          : tool.title,
+                                      description: tool.id == 'ta-grading'
+                                          ? taIsMobile(context)
+                                                ? '提交情况与批改进度'
+                                                : '作业打包下载与批量评分'
+                                          : tool.description,
+                                      icon: tool.icon,
+                                      tone: tool.tone,
+                                      trailing: tool.trailing,
+                                      compact: false,
+                                      showDescription:
+                                          !touch && tool.description.isNotEmpty,
+                                      onPressed: () => AppPageRoutes.push(
+                                        context,
+                                        tool.page(context),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
-                        ),
-                      ],
-                    );
+                        );
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -230,6 +298,7 @@ class _CampusToolsPageState extends ConsumerState<CampusToolsPage>
                                     title: tool.title,
                                     description: tool.description,
                                     icon: tool.icon,
+                                    tone: tool.tone,
                                     trailing: tool.trailing,
                                     onPressed: () => AppPageRoutes.push(
                                       context,
@@ -238,22 +307,34 @@ class _CampusToolsPageState extends ConsumerState<CampusToolsPage>
                                   ),
                                 ),
                             group(
-                              '常用工具',
-                              tools.where((t) => t.id != 'ta-grading' &&
-                                  (!touch || t.id != 'life-services')),
+                              CampusToolGroup.academic.label,
+                              tools.where(
+                                (t) => t.group == CampusToolGroup.academic,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.md),
+                            group(
+                              CampusToolGroup.campus.label,
+                              tools.where(
+                                (t) =>
+                                    t.group == CampusToolGroup.campus &&
+                                    (!touch || t.id != 'life-services'),
+                              ),
                             ),
                             if (hasTaCourses) ...[
-                              const SizedBox(height: AppSpace.xl),
+                              const SizedBox(height: AppSpace.md),
                               group(
-                                touch ? '助教' : '研究生',
-                                tools.where((t) => t.id == 'ta-grading'),
+                                touch ? '助教' : CampusToolGroup.teaching.label,
+                                tools.where(
+                                  (t) => t.group == CampusToolGroup.teaching,
+                                ),
                               ),
                             ],
                           ],
                         ),
                         if (!touch)
                           Padding(
-                            padding: const EdgeInsets.only(top: 28),
+                            padding: const EdgeInsets.only(top: 20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [

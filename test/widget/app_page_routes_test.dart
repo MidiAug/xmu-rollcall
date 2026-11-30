@@ -23,25 +23,17 @@ void main() {
         await tester.pump();
         await tester.pump();
         final destination = find.byKey(const ValueKey('route-destination'));
-        final initial = tester.getTopLeft(destination).dx;
-        expect(initial, closeTo(rtl ? -16 : 16, .1));
-        await tester.pump(const Duration(milliseconds: 70));
-        final during = tester.getTopLeft(destination).dx;
-        expect(during.abs(), lessThan(initial.abs()));
-        expect(during.abs(), greaterThan(0));
+        // Desktop stays centered (no horizontal left-right sweep); micro-scale settles promptly.
+        final initialCenter = tester.getCenter(destination);
+        expect(initialCenter.dx, closeTo(width / 2, .1));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.getCenter(destination).dx, closeTo(width / 2, .1));
         await tester.pumpAndSettle();
         expect(tester.getTopLeft(destination), Offset.zero);
         await tester.tap(find.text('完成并返回'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 70));
-        final returning = tester.getTopLeft(destination).dx;
-        expect(returning.abs(), inExclusiveRange(0, 16));
-        expect(
-          returning.abs(),
-          greaterThan(4),
-          reason: 'return starts promptly',
-        );
-        expect(returning.isNegative, rtl);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.getCenter(destination).dx, closeTo(width / 2, .1));
         await tester.pumpAndSettle();
         expect(result, 'finished');
         expect(find.text('保留的搜索'), findsOneWidget);
@@ -65,12 +57,12 @@ void main() {
     await tester.tap(find.text('打开详情'));
     await tester.pump();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 50));
     final destination = find.byKey(const ValueKey('route-destination'));
-    final before = tester.getTopLeft(destination);
+    final before = tester.getSize(destination);
     await tester.tap(find.text('完成并返回'));
     await tester.pump();
-    expect(tester.getTopLeft(destination).dx, closeTo(before.dx, .1));
+    expect(tester.getSize(destination).width, closeTo(before.width, .1));
     await tester.pumpAndSettle();
     expect(destination, findsNothing);
     expect(result, 'finished');

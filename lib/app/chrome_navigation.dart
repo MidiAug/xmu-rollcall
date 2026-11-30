@@ -6,6 +6,7 @@ class AppSidebar extends StatelessWidget {
     super.key,
     required this.current,
     required this.onSelect,
+    this.onSearch,
     this.userLabel,
     this.accountControl,
     this.hasUpdate = false,
@@ -13,6 +14,7 @@ class AppSidebar extends StatelessWidget {
   });
   final AppDestination current;
   final ValueChanged<AppDestination> onSelect;
+  final VoidCallback? onSearch;
   final String? userLabel;
   final Widget? accountControl;
   final bool hasUpdate;
@@ -32,6 +34,10 @@ class AppSidebar extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (onSearch != null) ...[
+                _DesktopSearchButton(onTap: onSearch!),
+                const SizedBox(height: 10),
+              ],
               for (final d in desktopDestinations.where(
                 (d) => d != AppDestination.settings,
               ))
@@ -69,6 +75,80 @@ class AppSidebar extends StatelessWidget {
                       ),
                     ],
                   ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopSearchButton extends StatelessWidget {
+  const _DesktopSearchButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final baseFill = p.isDark
+        ? Colors.white.withValues(alpha: .06)
+        : Colors.black.withValues(alpha: .04);
+    final hoverFill = p.isDark
+        ? Colors.white.withValues(alpha: .09)
+        : Colors.black.withValues(alpha: .065);
+    final pressFill = p.isDark
+        ? Colors.white.withValues(alpha: .12)
+        : Colors.black.withValues(alpha: .09);
+    return Tooltip(
+      message: '快速搜索工具、指南与课程 (Ctrl+K)',
+      child: SizedBox(
+        height: 34,
+        child: TextButton(
+          key: const ValueKey('desktop-sidebar-search'),
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            foregroundColor: p.muted,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.nav),
+            ),
+          ).copyWith(
+            animationDuration: Duration.zero,
+            backgroundColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.pressed)) return pressFill;
+              if (states.contains(WidgetState.hovered)) return hoverFill;
+              return baseFill;
+            }),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            side: WidgetStateProperty.resolveWith(
+              (states) => BorderSide(
+                color: states.contains(WidgetState.focused)
+                    ? p.focus
+                    : AppPalette.clearOf(p.focus),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(AppIcons.search, size: 15, color: p.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '搜索',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: p.muted),
+                ),
+              ),
+              Text(
+                'Ctrl+K',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: p.subtle,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
         ),
@@ -247,17 +327,34 @@ class AppMobileNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final highContrast = MediaQuery.highContrastOf(context);
     final bottom = AppDensity.mobileNavBottomInset(context);
     Widget glass(Widget child, BorderRadius radius) => AppGlassSurface(
-      blur: 0,
-      opacity: 1,
+      blur: 24,
+      opacity: p.isDark ? .74 : .78,
+      liquidGlass: true,
       borderRadius: radius,
       child: child,
     );
-    return ColoredBox(
-      color: p.mobileCanvas,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: highContrast ? p.mobileCanvas : null,
+        gradient: highContrast
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.28, 0.68, 1.0],
+                colors: [
+                  p.mobileCanvas.withValues(alpha: 0.0),
+                  p.mobileCanvas.withValues(alpha: p.isDark ? 0.56 : 0.52),
+                  p.mobileCanvas.withValues(alpha: p.isDark ? 0.90 : 0.88),
+                  p.mobileCanvas.withValues(alpha: p.isDark ? 0.97 : 0.96),
+                ],
+              ),
+      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 8, 12, bottom + 8),
+        padding: EdgeInsets.fromLTRB(14, 18, 14, bottom + 8),
         child: SizedBox(
           height: 64,
           child: Row(
@@ -277,8 +374,8 @@ class AppMobileNav extends StatelessWidget {
                             AnimatedPositionedDirectional(
                               duration: MediaQuery.disableAnimationsOf(context)
                                   ? Duration.zero
-                                  : AppMotion.page,
-                              curve: AppMotion.pageCurve,
+                                  : AppMotion.spring,
+                              curve: AppMotion.springCurve,
                               start: slot * index + inset,
                               top: inset,
                               width: slot - inset * 2,
@@ -287,8 +384,23 @@ class AppMobileNav extends StatelessWidget {
                                 child: DecoratedBox(
                                   key: const ValueKey('mobile-nav-highlight'),
                                   decoration: BoxDecoration(
-                                    color: p.accentSoft,
-                                    border: Border.all(color: p.accentRim),
+                                    color: highContrast
+                                        ? p.accentSoft
+                                        : p.isDark
+                                        ? Colors.white.withValues(alpha: .10)
+                                        : Color.lerp(
+                                            p.pillMuted,
+                                            p.accentSoft,
+                                            .32,
+                                          )!.withValues(alpha: .90),
+                                    border: Border.all(
+                                      color: highContrast
+                                          ? p.accentRim
+                                          : p.isDark
+                                          ? Colors.white.withValues(alpha: .08)
+                                          : Colors.white.withValues(alpha: .85),
+                                      width: .8,
+                                    ),
                                     borderRadius: BorderRadius.circular(
                                       highlightHeight / 2,
                                     ),
@@ -394,14 +506,22 @@ class _MobileItemState extends State<_MobileItem> {
         onTapUp: (_) => setState(() => _pressed = false),
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
-        child: AnimatedOpacity(
-          duration: AppMotion.instant,
-          curve: AppMotion.instantCurve,
-          opacity: _pressed ? .7 : 1,
-          child: Padding(
-            padding: widget.floating
-                ? const EdgeInsets.symmetric(horizontal: 3, vertical: 5)
-                : EdgeInsets.zero,
+        child: AnimatedScale(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.instant,
+          curve: AppMotion.snappyCurve,
+          scale: _pressed ? .93 : 1,
+          child: AnimatedOpacity(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMotion.instant,
+            curve: AppMotion.instantCurve,
+            opacity: _pressed ? .8 : 1,
+            child: Padding(
+              padding: widget.floating
+                  ? const EdgeInsets.symmetric(horizontal: 3, vertical: 5)
+                  : EdgeInsets.zero,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -426,7 +546,8 @@ class _MobileItemState extends State<_MobileItem> {
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

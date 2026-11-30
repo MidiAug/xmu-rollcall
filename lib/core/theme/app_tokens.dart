@@ -259,18 +259,18 @@ abstract final class AppSpace {
 /// Controls, grouped content and overlays have distinct corner scales.
 abstract final class AppRadii {
   static const island = 26.0;
-  static const hero = 24.0;
-  static const subWell = 16.0;
-  static const segmentTrack = 12.0;
-  static const segmentThumb = 9.0;
-  static const service = 22.0;
-  static const control = 12.0;
-  static const input = 12.0;
-  static const button = 12.0;
-  static const nav = 12.0;
-  static const card = 20.0;
-  static const group = 20.0;
-  static const dialog = 24.0;
+  static const hero = 18.0;
+  static const subWell = 12.0;
+  static const segmentTrack = 10.0;
+  static const segmentThumb = 8.0;
+  static const service = 16.0;
+  static const control = 10.0;
+  static const input = 10.0;
+  static const button = 10.0;
+  static const nav = 10.0;
+  static const card = 14.0;
+  static const group = 14.0;
+  static const dialog = 18.0;
 }
 
 /// Shares the density breakpoint while layout keeps following live constraints.
@@ -325,8 +325,8 @@ abstract final class AppDensity {
   /// (see docs/research/18-flutter-mobile-nav-bottom-inset.md).
   static const mobileNavBottomTrim = 2.0;
 
-  static const desktopRowPadH = AppSpace.md;
-  static const desktopRowPadV = AppSpace.xxs;
+  static const desktopRowPadH = 18.0;
+  static const desktopRowPadV = 6.0;
   static const touchRowPadH = AppSpace.md;
   static const touchRowPadV = AppSpace.xs;
   static const settingsRowMinHeight = 48.0;
@@ -370,21 +370,30 @@ abstract final class AppDensity {
 ///
 /// Prefer the named tokens. [duration] / [curve] alias [page] for older call sites.
 abstract final class AppMotion {
-  /// Selected state and segment thumb.
+  /// Selected state and tactile press response.
   static const instant = Duration(milliseconds: 110);
   static const instantCurve = Curves.easeOut;
 
-  /// Hover fill, list-row lift.
+  /// Hover fill, list-row lift, compact state change.
   static const fast = Duration(milliseconds: 170);
   static const fastCurve = Curves.easeOutCubic;
 
-  /// Subpage push / pop (slide + fade).
-  static const page = Duration(milliseconds: 270);
-  static const pageCurve = Curves.easeOutCubic;
+  /// Crisp desktop subpage enter/exit (no horizontal sweep).
+  static const desktopPage = Duration(milliseconds: 135);
+  static const desktopPageReverse = Duration(milliseconds: 110);
+
+  /// Mobile subpage push / pop (slide + fade).
+  static const page = Duration(milliseconds: 240);
+  static const pageCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+
+  /// Fluid nonlinear spring motion for tab pills and segment thumbs.
+  static const spring = Duration(milliseconds: 280);
+  static const springCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+  static const snappyCurve = Cubic(0.2, 0.9, 0.3, 1.0);
 
   /// First paint / empty-state enter.
-  static const enter = Duration(milliseconds: 210);
-  static const enterCurve = Curves.easeOut;
+  static const enter = Duration(milliseconds: 200);
+  static const enterCurve = Curves.easeOutCubic;
 
   /// Alias of [page] — prefer named tokens in new code.
   static const duration = page;

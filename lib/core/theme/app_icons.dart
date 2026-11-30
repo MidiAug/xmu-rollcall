@@ -9,7 +9,12 @@ abstract final class AppIcons {
   static const serviceGpa = CupertinoIcons.chart_bar_alt_fill;
   static const serviceCalendar = CupertinoIcons.calendar;
   static const serviceGrading = CupertinoIcons.doc_checkmark_fill;
+  static const serviceProgress = CupertinoIcons.chart_pie_fill;
+  static const serviceGuides = CupertinoIcons.book_fill;
   static const serviceCard = CupertinoIcons.creditcard_fill;
+  static const serviceLectures = CupertinoIcons.mic_fill;
+  static const serviceClassrooms = CupertinoIcons.building_2_fill;
+  static const serviceLogistics = CupertinoIcons.wrench_fill;
   static const upload = CupertinoIcons.arrow_up_doc;
   static const externalLink = CupertinoIcons.arrow_up_right;
   static const archive = CupertinoIcons.archivebox;

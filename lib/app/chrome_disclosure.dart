@@ -7,6 +7,7 @@ class AppDisclosure extends StatefulWidget {
     required this.title,
     this.subtitle,
     required this.children,
+    this.initiallyExpanded = false,
     this.headerPadding = const EdgeInsets.symmetric(
       horizontal: 16,
       vertical: 12,
@@ -14,76 +15,92 @@ class AppDisclosure extends StatefulWidget {
     this.contentPadding = const EdgeInsets.fromLTRB(16, 0, 16, 16),
     this.bodyKey,
     this.headerKey,
+    this.trailing,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> children;
+  final bool initiallyExpanded;
   final EdgeInsetsGeometry headerPadding, contentPadding;
   final Key? bodyKey, headerKey;
+  final Widget? trailing;
 
   @override
   State<AppDisclosure> createState() => _AppDisclosureState();
 }
 
 class _AppDisclosureState extends State<AppDisclosure> {
-  var _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
+  late final double _initialExtent = widget.initiallyExpanded ? 1 : 0;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final hasChildren = widget.children.isNotEmpty;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppMotion.enter;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          expanded: _expanded,
-          button: true,
-          child: AppHoverSurface(
-            key: widget.headerKey,
-            quiet: true,
-            outlined: false,
-            backgroundColor: Colors.transparent,
-            padding: widget.headerPadding,
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Row(
+    final header = AppHoverSurface(
+      key: widget.headerKey,
+      quiet: true,
+      outlined: false,
+      focusable: hasChildren,
+      backgroundColor: Colors.transparent,
+      padding: widget.headerPadding,
+      onTap: hasChildren ? () => setState(() => _expanded = !_expanded) : null,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: AppTypography.control.copyWith(color: p.ink),
-                      ),
-                      if (widget.subtitle != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.subtitle!,
-                          style: AppTypography.caption.copyWith(
-                            color: p.muted,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
-                    ],
+                Text(
+                  widget.title,
+                  style: AppTypography.control.copyWith(color: p.ink),
+                ),
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.subtitle!,
+                    style: AppTypography.caption.copyWith(
+                      color: p.muted,
+                      height: 1.45,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                AnimatedRotation(
-                  turns: _expanded ? .5 : 0,
-                  duration: duration,
-                  curve: AppMotion.enterCurve,
-                  child: const Icon(AppIcons.down, size: 18),
-                ),
+                ],
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          if (widget.trailing != null) ...[
+            widget.trailing!,
+            const SizedBox(width: 12),
+          ],
+          if (hasChildren)
+            AnimatedRotation(
+              turns: _expanded ? .5 : 0,
+              duration: duration,
+              curve: AppMotion.enterCurve,
+              child: const Icon(AppIcons.down, size: 18),
+            )
+          else
+            const SizedBox(width: 18, height: 18),
+        ],
+      ),
+    );
+    if (!hasChildren) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [header],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(expanded: _expanded, button: true, child: header),
         TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: _expanded ? 1 : 0),
+          tween: Tween(begin: _initialExtent, end: _expanded ? 1 : 0),
           duration: duration,
           curve: AppMotion.enterCurve,
           builder: (context, value, child) => value == 0

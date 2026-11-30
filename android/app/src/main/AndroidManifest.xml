@@ -63,5 +63,14 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- 校园卡充值的支付宝跳转：Android 11+ 需要声明才能解析/唤起支付宝。 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="alipays"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="openapi.alipay.com"/>
+        </intent>
     </queries>
 </manifest>

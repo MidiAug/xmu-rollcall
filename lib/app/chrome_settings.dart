@@ -61,7 +61,7 @@ class SettingsSection extends StatelessWidget {
             outlined: true,
             lifted: !inset,
             inset: inset,
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -98,16 +98,19 @@ class AppSectionHeading extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, AppSpace.sectionGap),
-    child: DefaultTextStyle.merge(
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        color: AppPalette.of(context).muted,
-        fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) {
+    final inset = AppMobileUi.useTouchChrome(context) ? 12.0 : 4.0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset, 0, inset, AppSpace.sectionGap),
+      child: DefaultTextStyle.merge(
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: AppPalette.of(context).muted,
+          fontWeight: FontWeight.w600,
+        ),
+        child: child,
       ),
-      child: child,
-    ),
-  );
+    );
+  }
 }
 
 /// One inset row inside [SettingsSection]. Height / padding follow [AppDensity].

@@ -17,6 +17,7 @@ class AppGlassSurface extends StatelessWidget {
     this.cacheShadows = false,
     this.elevated = false,
     this.hero = false,
+    this.liquidGlass = false,
   });
   final Widget child;
   final BorderRadius? borderRadius;
@@ -33,6 +34,10 @@ class AppGlassSurface extends StatelessWidget {
   /// Reserved for GPA, rollcall and assist overview cards, never list rows.
   /// This treatment is static: it adds no backdrop blur.
   final bool hero;
+
+  /// Floating frosted-glass chrome (e.g. mobile bottom navigation capsule) with
+  /// luminous top-left specular rim and soft layered ambient shadow.
+  final bool liquidGlass;
 
   /// One static shadow around a complete content group, including lazy slivers.
   static List<BoxShadow> groupShadows(AppPalette p) => [
@@ -71,6 +76,20 @@ class AppGlassSurface extends StatelessWidget {
               )
             : highContrast || opaque
             ? null
+            : liquidGlass
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: p.isDark
+                    ? [
+                        const Color(0xFF2B303C).withValues(alpha: .82),
+                        const Color(0xFF1F232D).withValues(alpha: opacity),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: .88),
+                        const Color(0xFFF6F8FC).withValues(alpha: opacity),
+                      ],
+              )
             : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -88,16 +107,35 @@ class AppGlassSurface extends StatelessWidget {
               ? p.borderStrong
               : hero
               ? p.heroRim
+              : liquidGlass
+              ? (p.isDark
+                    ? Colors.white.withValues(alpha: .15)
+                    : Colors.white.withValues(alpha: .94))
               : elevated
               ? p.popoverBorder
               : p.surfaceBorder,
+          width: liquidGlass && !highContrast ? 1.0 : 1.0,
         ),
       ),
       child: Padding(padding: padding, child: child),
     );
     final shadows = BoxDecoration(
       borderRadius: radius,
-      boxShadow: elevated
+      boxShadow: liquidGlass
+          ? [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: p.isDark ? .38 : .085),
+                blurRadius: 28,
+                spreadRadius: -2,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: p.isDark ? .22 : .045),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ]
+          : elevated
           ? [
               BoxShadow(
                 color: Colors.black.withValues(alpha: p.isDark ? .40 : .10),

@@ -333,8 +333,10 @@ void main() {
           body: Center(child: LifeServiceBalancesTrailing()),
         ),
       );
-      expect(find.text('上次校园卡 ¥128.50'), findsOneWidget);
-      expect(find.text('个人电费 —'), findsOneWidget);
+      expect(find.text('校园卡'), findsOneWidget);
+      expect(find.text('¥128.50'), findsOneWidget);
+      expect(find.text('电费'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget);
       expect(find.textContaining('公共客厅'), findsNothing);
     },
   );

@@ -157,4 +157,73 @@ void main() {
     expect(find.text('测试讲座1'), findsOneWidget);
     expect(find.text('测试讲座2'), findsOneWidget);
   });
+  testWidgets('home pins today agendas and last-used shortcut', (tester) async {
+    tester.view.physicalSize = const Size(1104, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const identity = (ownerId: 1, userId: 1, assistId: null);
+    SharedPreferences.setMockInitialValues({
+      classroomPrefsKey(identity):
+          '{"campusId":"2","campusName":"翔安校区","buildingId":"21","buildingName":"学武楼","lastFeatureName":"study"}',
+    });
+    const home = ClassroomHome(
+      user: ClassroomUser('1', '20260000000001', ['2']),
+      campuses: [
+        ClassroomPlace('1', '思明校区'),
+        ClassroomPlace('2', '翔安校区'),
+      ],
+      buildings: [
+        ClassroomPlace('21', '学武楼', campusId: '2'),
+      ],
+      agendas: [
+        ClassroomAgenda(
+          '学武楼 B201 座位 A08',
+          '2026-11-27 14:00',
+          '2026-11-27 18:00',
+        ),
+        ClassroomAgenda(
+          '研讨室 302 小组讨论',
+          '2026-11-27 19:00',
+          '2026-11-27 21:00',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          browserIdentityProvider.overrideWithValue(identity),
+          classroomProvider.overrideWith(() => _StaticClassroomNotifier(home)),
+        ],
+        child: MaterialApp(
+          theme: desktopCaptureTheme(
+            AppTheme.light().copyWith(platform: TargetPlatform.windows),
+          ),
+          builder: (context, child) => RepaintBoundary(
+            key: const ValueKey('desktop-ui-capture'),
+            child: child!,
+          ),
+          home: const ClassroomsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('今日日程'), findsOneWidget);
+    expect(find.text('学武楼 B201 座位 A08'), findsOneWidget);
+    expect(find.text('继续上次：自习教室'), findsOneWidget);
+    expect(find.text('翔安校区 学武楼'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('今日日程')).dy,
+      lessThan(tester.getTopLeft(find.text('预约与自习')).dy),
+    );
+    await captureDesktopUi(tester, 'classroom-home-agenda-shortcut');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _StaticClassroomNotifier extends ClassroomNotifier {
+  _StaticClassroomNotifier(this._home);
+  final ClassroomHome _home;
+  @override
+  Future<ClassroomHome> build() async => _home;
 }

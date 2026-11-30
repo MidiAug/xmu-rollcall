@@ -27,6 +27,10 @@ final campusClockProvider = StreamProvider.autoDispose<DateTime>((ref) {
   }
 
   tick();
+  // Stop the local timer as soon as the last visible consumer leaves, including
+  // the auto-dispose grace frame. Resume only if a consumer returns.
+  ref.onCancel(() => timer?.cancel());
+  ref.onResume(tick);
   ref.onDispose(() {
     timer?.cancel();
     controller.close();

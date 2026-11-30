@@ -1,3 +1,4 @@
+import 'package:xmu_rollcall/app/chrome.dart';
 import '../fixtures/desktop_ui_capture.dart';
 import 'package:xmu_rollcall/features/settings/settings_data_page.dart';
 import 'dart:async';
@@ -9,6 +10,7 @@ import 'package:xmu_rollcall/features/academic/academic_session.dart';
 import 'package:xmu_rollcall/features/schedule/academic_sync.dart';
 import 'package:xmu_rollcall/features/schedule/academic_timetable_reader.dart';
 import '../fixtures/preview_fonts.dart';
+import 'package:xmu_rollcall/features/campus/campus_summary_providers.dart';
 import 'package:xmu_rollcall/features/schedule/academic_providers.dart';
 import 'package:xmu_rollcall/features/schedule/academic_schedule.dart';
 import 'package:xmu_rollcall/features/schedule/academic_calendar.dart';
@@ -112,6 +114,130 @@ void main() {
           .load();
     }
   });
+  for (final mode in [
+    'empty',
+    'before',
+    'ongoing',
+    'exact-end',
+    'finished',
+    'next-class',
+  ]) {
+    testWidgets(
+      'weekly timetable day status and bottom-aligned toolbar $mode',
+      (tester) async {
+        final windows = ThemeData().platform == TargetPlatform.windows;
+        tester.view.physicalSize = Size(windows ? 960 : 390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final at = DateTime(
+          2026,
+          11,
+          23,
+          mode == 'before'
+              ? 8
+              : mode == 'ongoing'
+              ? 10
+              : 11,
+          mode == 'ongoing'
+              ? 30
+              : mode == 'before'
+              ? 0
+              : 50,
+        );
+        final schedule = AcademicSchedule(
+          term: '20261',
+          monday: DateTime(2026, 11, 23),
+          fetchedAt: at,
+          rows: mode == 'empty'
+              ? []
+              : [
+                  AcademicCourseRow.fromJson({
+                    'KCDM': 'fixture',
+                    'KCMC': '本周课程',
+                    'BJDM': 'A',
+                    'XQ': 1,
+                    'KSJCDM': 3,
+                    'JSJCDM': 4,
+                    'startMinute': 610,
+                    'endMinute': 710,
+                    'ZCBH': '1',
+                    'JASMC': 'A101',
+                  }),
+                  if (mode == 'next-class')
+                    AcademicCourseRow.fromJson({
+                      'KCDM': 'next',
+                      'KCMC': '明天课程',
+                      'BJDM': 'A',
+                      'XQ': 2,
+                      'KSJCDM': 3,
+                      'JSJCDM': 4,
+                      'startMinute': 610,
+                      'endMinute': 710,
+                      'ZCBH': '1',
+                      'JASMC': 'A101',
+                    }),
+                ],
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authControllerProvider.overrideWith((ref) => _Auth()),
+              campusNowProvider.overrideWithValue(() => at),
+              campusClockProvider.overrideWith((ref) => Stream.value(at)),
+              academicTimetableProvider(1).overrideWith(
+                (ref) async => AcademicTimetableState(schedule: schedule),
+              ),
+              academicCachedScheduleProvider(
+                1,
+              ).overrideWith((ref) async => schedule),
+              semesterInfoProvider(1).overrideWith(
+                (ref) async =>
+                    SemesterInfo(term: '20261', start: schedule.monday),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const CoursesPage(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final meta = find.byKey(
+          ValueKey(windows ? 'timetable-header-meta' : 'timetable-range-meta'),
+        );
+        expect(
+          tester.getRect(meta).bottom,
+          closeTo(
+            tester.getRect(find.byType(AppSegmentedControl<bool>)).bottom,
+            .1,
+          ),
+        );
+        expect(
+          find.text('本周没有课程安排'),
+          mode == 'empty' ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('本周课程已全部结束'),
+          mode == 'exact-end' || mode == 'finished'
+              ? findsOneWidget
+              : findsNothing,
+        );
+        if (mode != 'empty') {
+          expect(find.byType(TimetableGridView), findsOneWidget);
+        }
+        await tester.tap(find.text('学期'));
+        await tester.pumpAndSettle();
+        expect(find.text('本周课程已全部结束'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
+  }
   test(
     'reopening a fresh timetable never enters sync or resolves credentials',
     () async {
@@ -266,7 +392,10 @@ void main() {
           find.descendant(of: timetableButton, matching: find.text('更新中')),
           findsOneWidget,
         );
-        expect(tester.widget<OutlinedButton>(timetableButton).onPressed, isNull);
+        expect(
+          tester.widget<OutlinedButton>(timetableButton).onPressed,
+          isNull,
+        );
         pending.complete(
           AcademicSchedule(
             term: saved.term,
@@ -281,7 +410,10 @@ void main() {
           find.descendant(of: timetableButton, matching: find.text('已更新')),
           findsOneWidget,
         );
-        expect(tester.widget<OutlinedButton>(timetableButton).onPressed, isNull);
+        expect(
+          tester.widget<OutlinedButton>(timetableButton).onPressed,
+          isNull,
+        );
         await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
         expect(

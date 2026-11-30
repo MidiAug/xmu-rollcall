@@ -149,6 +149,7 @@ class _ExamPageState extends ConsumerState<ExamPage>
                       _ExamOverview(
                         snapshot: snapshot,
                         groups: groups,
+                        now: now,
                         updating: notifier.updating,
                         warning: notifier.warning,
                         status: _status,
@@ -192,7 +193,7 @@ class _ExamPageState extends ConsumerState<ExamPage>
                         if (groups[status]!.isNotEmpty &&
                             (_status == null || _status == status)) ...[
                           Padding(
-                            padding: const EdgeInsets.only(top: 26, bottom: 12),
+                            padding: const EdgeInsets.only(top: 16, bottom: 8),
                             child: Row(
                               children: [
                                 Text(
@@ -266,6 +267,7 @@ class _ExamOverview extends StatelessWidget {
   const _ExamOverview({
     required this.snapshot,
     required this.groups,
+    required this.now,
     required this.updating,
     required this.warning,
     required this.status,
@@ -275,91 +277,153 @@ class _ExamOverview extends StatelessWidget {
   final ValueChanged<ExamStatus?> onStatusChanged;
   final ExamSnapshot snapshot;
   final Map<ExamStatus, List<AcademicExam>> groups;
+  final DateTime now;
   final bool updating;
   final String? warning;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return Column(
-      key: const ValueKey('exam-metadata'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: AppSpace.md,
-          runSpacing: AppSpace.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Wrap(
-              spacing: AppSpace.xs,
-              runSpacing: AppSpace.xxs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  '${snapshot.term.substring(0, 4)}—${int.parse(snapshot.term.substring(0, 4)) + 1}学年',
-                  style: AppTypography.body.copyWith(
-                    color: p.ink,
-                    fontWeight: FontWeight.w600,
+    final touch = AppMobileUi.useTouchChrome(context);
+    final upcoming = groups[ExamStatus.upcoming]!;
+    final finished = groups[ExamStatus.finished]!;
+    final unarranged = groups[ExamStatus.unarranged]!;
+    final total = snapshot.exams.length;
+    final doneCount = finished.length;
+    final progress = total > 0 ? doneCount / total : 0.0;
+    final nextExam = upcoming.firstOrNull;
+    final nextTag = nextExam?.date != null
+        ? formatRelativeDayTag(nextExam!.date!, now)
+        : null;
+    final cleanSummary = upcoming.isNotEmpty
+        ? (nextTag != null
+              ? '待考 ${upcoming.length} 场，最近一场 $nextTag'
+              : '待考 ${upcoming.length} 场')
+        : unarranged.isNotEmpty
+        ? '尚有 ${unarranged.length} 门待公布时间'
+        : total > 0
+        ? '本学期考试已全部结束'
+        : '本学期暂无考试安排';
+
+    return AppGlassSurface(
+      hero: true,
+      blur: 0,
+      opacity: 1,
+      padding: EdgeInsets.symmetric(
+        horizontal: touch ? AppSpace.md : 18,
+        vertical: 10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            key: const ValueKey('exam-metadata'),
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpace.xs,
+                      runSpacing: AppSpace.xxs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${snapshot.term.substring(0, 4)}—${int.parse(snapshot.term.substring(0, 4)) + 1}学年',
+                          style: AppTypography.body.copyWith(
+                            color: p.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        AppStatusBadge('第${snapshot.term[4]}学期'),
+                        if (MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+                          Text(
+                            cleanSummary,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: upcoming.isNotEmpty && nextTag == '今天'
+                                  ? p.primary
+                                  : p.inkBody,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '上次核对 ${snapshot.at.toLocal().toString().substring(0, 16)}',
+                      style: AppTypography.caption.copyWith(color: p.muted),
+                    ),
+                  ],
+                ),
+              ),
+              if (total > 0 && MediaQuery.textScalerOf(context).scale(1) <= 1.8) ...[
+                const SizedBox(width: AppSpace.md),
+                AppRingChart(
+                  progress: progress,
+                  size: 46,
+                  strokeWidth: 4.5,
+                  color: doneCount == total ? p.success : p.dataAccent,
+                  semanticsLabel: '考试完成进度',
+                  center: Text(
+                    '$doneCount/$total',
+                    style: AppTypography.caption.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
-                AppStatusBadge('第${snapshot.term[4]}学期'),
               ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          LayoutBuilder(
+            builder: (context, bounds) => SizedBox(
+              width: bounds.maxWidth.clamp(0.0, 500.0),
+              child: AppSegmentedControl<ExamStatus?>(
+                key: const ValueKey('exam-status-filter'),
+                value: status,
+                onChanged: onStatusChanged,
+                expanded: true,
+                compact: true,
+                trackOnTouch: true,
+                segments: [
+                  AppSegment<ExamStatus?>(
+                    value: null,
+                    label: '全部 ${snapshot.exams.length}',
+                  ),
+                  for (final item in [
+                    ExamStatus.upcoming,
+                    ExamStatus.unarranged,
+                    ExamStatus.finished,
+                  ])
+                    AppSegment<ExamStatus?>(
+                      value: item,
+                      label:
+                          '${_label(item)} ${groups[item]!.length}${item == ExamStatus.unarranged ? '门' : '场'}',
+                    ),
+                ],
+              ),
             ),
+          ),
+          if (updating) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(minHeight: 2),
+            const SizedBox(height: 8),
+            Text('正在核对教务更新…', style: TextStyle(color: p.muted, fontSize: 12)),
+          ],
+          if (warning != null) ...[
+            const SizedBox(height: 12),
             Text(
-              '上次核对 ${snapshot.at.toLocal().toString().substring(0, 16)}',
-              style: AppTypography.caption.copyWith(color: p.muted),
+              '$warning；已有安排仍保留',
+              style: TextStyle(color: p.warning, fontSize: 12),
             ),
           ],
-        ),
-        SizedBox(
-          height: AppMobileUi.useTouchChrome(context)
-              ? AppSpace.md
-              : AppSpace.sm,
-        ),
-        LayoutBuilder(
-          builder: (context, bounds) => SizedBox(
-            width: bounds.maxWidth.clamp(0.0, 500.0),
-            child: AppSegmentedControl<ExamStatus?>(
-              key: const ValueKey('exam-status-filter'),
-              value: status,
-              onChanged: onStatusChanged,
-              expanded: true,
-              compact: true,
-              trackOnTouch: true,
-              segments: [
-                AppSegment<ExamStatus?>(
-                  value: null,
-                  label: '全部 ${snapshot.exams.length}',
-                ),
-                for (final item in [
-                  ExamStatus.upcoming,
-                  ExamStatus.unarranged,
-                  ExamStatus.finished,
-                ])
-                  AppSegment<ExamStatus?>(
-                    value: item,
-                    label:
-                        '${_label(item)} ${groups[item]!.length}${item == ExamStatus.unarranged ? '门' : '场'}',
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (updating) ...[
-          const SizedBox(height: 12),
-          const LinearProgressIndicator(minHeight: 2),
-          const SizedBox(height: 8),
-          Text('正在核对教务更新…', style: TextStyle(color: p.muted, fontSize: 12)),
         ],
-        if (warning != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            '$warning；已有安排仍保留',
-            style: TextStyle(color: p.warning, fontSize: 12),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -377,21 +441,25 @@ class _ExamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final date = exam.date;
-    final finished = exam.statusAt(now) == ExamStatus.finished;
+    final status = exam.statusAt(now);
+    final finished = status == ExamStatus.finished;
     final touch = AppMobileUi.useTouchChrome(context);
     final timing = date == null
         ? '考试时间尚未公布'
         : exam.start == null || exam.end == null
         ? '时间待公布'
         : '${_time(exam.start!)}—${_time(exam.end!)}';
+    final dayTag = date != null && status == ExamStatus.upcoming
+        ? formatRelativeDayTag(date, now)
+        : null;
     final color = finished ? p.muted : p.ink;
     final time = Text(
       timing,
       style: TextStyle(
-        color: color,
-        fontSize: 16,
+        color: featured ? p.primary : color,
+        fontSize: touch ? 14.5 : 15.5,
         height: 1.4,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
@@ -410,12 +478,35 @@ class _ExamCard extends StatelessWidget {
         if (touch) ...[
           title,
           const SizedBox(height: 6),
-          time,
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              time,
+              if (dayTag != null)
+                AppStatusBadge(
+                  dayTag,
+                  tone: (dayTag == '今天' || dayTag == '明天')
+                      ? AppStatusTone.accent
+                      : AppStatusTone.neutral,
+                ),
+            ],
+          ),
         ] else
           Row(
             children: [
               Expanded(child: title),
-              const SizedBox(width: 20),
+              if (dayTag != null) ...[
+                const SizedBox(width: 10),
+                AppStatusBadge(
+                  dayTag,
+                  tone: (dayTag == '今天' || dayTag == '明天')
+                      ? AppStatusTone.accent
+                      : AppStatusTone.neutral,
+                ),
+              ],
+              const SizedBox(width: 16),
               time,
             ],
           ),
@@ -425,23 +516,53 @@ class _ExamCard extends StatelessWidget {
             exam.name.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
-            spacing: 16,
+            spacing: 14,
             runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (date != null)
                 Text(
                   exam.room.isEmpty ? '地点待公布' : exam.room,
-                  style: TextStyle(color: p.muted, fontSize: 13, height: 1.5),
+                  style: TextStyle(
+                    color: finished ? p.muted : p.inkBody,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                  ),
                 ),
               if (exam.seat.isNotEmpty)
-                Text(
-                  '座位 ${exam.seat}',
-                  style: TextStyle(color: p.inkBody, fontSize: 13, height: 1.5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: finished ? p.pillMuted : p.subWell,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: finished ? p.border : p.subWellRim,
+                    ),
+                  ),
+                  child: Text(
+                    '座位 ${exam.seat}',
+                    style: TextStyle(
+                      color: finished ? p.muted : p.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               if (exam.mode.isNotEmpty)
-                Text(exam.mode, style: TextStyle(color: p.muted, fontSize: 12)),
+                Text(
+                  exam.mode,
+                  style: TextStyle(color: p.subtle, fontSize: 12),
+                ),
               if (exam.name.isNotEmpty)
-                Text(exam.name, style: TextStyle(color: p.muted, fontSize: 12)),
+                Text(
+                  exam.name,
+                  style: TextStyle(color: p.subtle, fontSize: 12),
+                ),
             ],
           ),
         ],
@@ -449,7 +570,7 @@ class _ExamCard extends StatelessWidget {
     );
     return Padding(
       key: ValueKey('exam-${exam.id}'),
-      padding: EdgeInsets.all(touch ? 18 : 24),
+      padding: EdgeInsets.all(touch ? (MediaQuery.textScalerOf(context).scale(1) > 1.8 ? 12 : 16) : 20),
       child: LayoutBuilder(
         builder: (context, bounds) {
           final scaler = MediaQuery.textScalerOf(context);
@@ -475,10 +596,20 @@ class _ExamCard extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 64 * scaler.scale(1),
+              Container(
+                width: 68 * scaler.scale(1),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                decoration: BoxDecoration(
+                  color: featured
+                      ? p.accentSurface
+                      : (finished ? Colors.transparent : p.subWell),
+                  borderRadius: BorderRadius.circular(AppRadii.subWell),
+                  border: featured
+                      ? Border.all(color: p.accentRim)
+                      : (finished ? null : Border.all(color: p.subWellRim)),
+                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
                       date == null
@@ -486,27 +617,26 @@ class _ExamCard extends StatelessWidget {
                           : '${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}',
                       style: TextStyle(
                         color: featured ? p.primary : color,
-                        fontSize: date == null ? 14 : 20,
+                        fontSize: date == null ? 14 : 18,
                         fontWeight: FontWeight.w600,
-                        height: 1.3,
+                        height: 1.25,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (date != null) ...[
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 3),
                       Text(
                         '周${'一二三四五六日'[date.weekday - 1]}',
-                        style: TextStyle(color: p.muted, fontSize: 12),
+                        style: TextStyle(
+                          color: featured ? p.primary : p.muted,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
-              Container(
-                width: featured ? 2 : 1,
-                height: 56 * scaler.scale(1),
-                color: featured ? p.primary : p.divider,
-              ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 16),
               Expanded(child: details),
             ],
           );

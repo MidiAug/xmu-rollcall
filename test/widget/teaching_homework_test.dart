@@ -294,6 +294,13 @@ void main() {
       expect(find.text('进行中作业 0').hitTestable(), findsOneWidget);
       expect(find.text('已截止作业 79'), findsNothing);
       await captureDesktopUi(tester, 'homework-filter-first-result');
+      final firstTop = tester.getRect(find.text('进行中作业 0')).top;
+      await tester.tap(find.text('已截止 40').first);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('已截止作业 79')).top, closeTo(firstTop, .1));
+      await captureDesktopUi(tester, 'homework-overdue-aligned');
+      await tester.tap(find.text('进行中 40').first);
+      await tester.pumpAndSettle();
 
       position.jumpTo(400);
       await tester.pumpAndSettle();

@@ -378,7 +378,8 @@ class _TodosBodyState extends ConsumerState<_TodosBody> {
                 ),
               ],
               if (overdue.isNotEmpty && (_filter != _TaskFilter.upcoming)) ...[
-                if (upcoming.isNotEmpty) const SizedBox(height: AppSpace.md),
+                if (upcoming.isNotEmpty && _filter == _TaskFilter.all)
+                  const SizedBox(height: AppSpace.md),
                 SettingsSection(
                   headerStyle: AppTypography.body.copyWith(
                     fontSize: 16,

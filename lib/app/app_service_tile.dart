@@ -15,49 +15,57 @@ class AppServiceTile extends StatelessWidget {
     this.compact = false,
     this.showDescription = true,
     this.trailing,
+    this.tone = AppServiceTone.primary,
   });
   final String title, description;
   final IconData icon;
   final VoidCallback onPressed;
 
-  /// Horizontal desktop directory entry or the mobile teaching-assistant row.
+  /// Horizontal directory entry (e.g. wide 2-column sub-directories).
   final bool compact;
   final bool showDescription;
 
-  /// 右侧摘要（例如生活服务的上次余额），放在箭头之前。
+  /// Optional live summary / KPI readout placed beside the entry cue.
   final Widget? trailing;
+  final AppServiceTone tone;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final radius = BorderRadius.circular(AppRadii.service);
     final touch = AppMobileUi.useTouchChrome(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final symbolSize = touch ? 40.0 : 36.0;
     final symbol = AppServiceSymbol(
       key: const ValueKey('service-symbol'),
       icon: icon,
-      size: touch ? 44 : 52,
+      size: symbolSize,
+      tone: tone,
     );
     final label = Text(
       title,
-      maxLines: compact ? 1 : 2,
+      maxLines: compact || scale <= 1.2 ? 1 : 2,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontSize: 16,
+        fontSize: touch && !showDescription ? 15 : (touch ? 16 : 15),
+        height: 1.25,
         fontWeight: FontWeight.w600,
         color: p.ink,
       ),
     );
     final detail = Text(
       description,
-      maxLines: 2,
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        fontSize: 13,
+        fontSize: 12,
         color: p.muted,
-        height: 1.45,
+        height: 1.35,
       ),
     );
-    final arrow = Icon(AppIcons.right, size: 18, color: p.muted);
+    final entryCue = ExcludeSemantics(
+      child: Icon(AppIcons.right, size: 15, color: p.subtle),
+    );
     return Semantics(
       button: true,
       child: AppGlassSurface(
@@ -70,15 +78,22 @@ class AppServiceTile extends StatelessWidget {
           outlined: false,
           backgroundColor: Colors.transparent,
           borderRadius: radius,
-          padding: EdgeInsets.all(touch || compact ? AppSpace.md : AppSpace.xl),
+          padding: compact
+              ? EdgeInsets.symmetric(
+                  horizontal: AppSpace.md,
+                  vertical: touch ? 12 : 14,
+                )
+              : touch
+              ? EdgeInsets.all(showDescription ? AppSpace.md : 14)
+              : const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           onTap: onPressed,
           child: compact
               ? ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: touch ? 44 : 60),
+                  constraints: BoxConstraints(minHeight: touch ? 48 : 54),
                   child: Row(
                     children: [
                       symbol,
-                      const SizedBox(width: AppSpace.md),
+                      const SizedBox(width: AppSpace.sm),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,59 +101,67 @@ class AppServiceTile extends StatelessWidget {
                           children: [
                             label,
                             if (showDescription) ...[
-                              const SizedBox(height: AppSpace.xxs),
+                              const SizedBox(height: 3),
                               detail,
                             ],
                           ],
                         ),
                       ),
-                      const SizedBox(width: AppSpace.sm),
                       if (trailing != null) ...[
-                        trailing!,
                         const SizedBox(width: AppSpace.sm),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: trailing!,
+                          ),
+                        ),
                       ],
-                      arrow,
+                      const SizedBox(width: AppSpace.sm),
+                      entryCue,
                     ],
                   ),
                 )
               : ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight: showDescription
-                        ? 94
-                        : 44 +
+                        ? (touch ? 94 : 84)
+                        : symbolSize +
                               12 +
                               MediaQuery.textScalerOf(context).scale(16) *
-                                  1.4 *
-                                  (MediaQuery.textScalerOf(context).scale(1) >
-                                          1.2
-                                      ? 2
-                                      : 1),
+                                  1.25 *
+                                  (scale > 1.2 ? 2 : 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          symbol,
-                          if (trailing != null) ...[
-                            const SizedBox(width: AppSpace.xs),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: trailing!,
+                      ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: symbolSize),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            symbol,
+                            if (trailing != null) ...[
+                              const SizedBox(width: AppSpace.sm),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerRight,
+                                    child: trailing!,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: AppSpace.xs),
-                          ] else
-                            const Spacer(),
-                          arrow,
-                        ],
+                            ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: AppSpace.sm),
+                      SizedBox(height: touch ? AppSpace.sm : 10),
                       label,
                       if (showDescription) ...[
-                        const SizedBox(height: AppSpace.xxs),
+                        const SizedBox(height: 3),
                         detail,
                       ],
                     ],
