@@ -19,16 +19,144 @@ class AuthController extends StateNotifier<AuthState> {
     this.beforeSignOut,
     this.afterSignIn,
     this.afterRestore,
-  }) : super(const AuthState(status: AuthStatus.unknown));
+    DateTime Function()? clock,
+    this.silentReloginCooldown = const Duration(minutes: 5),
+  }) : _clock = clock ?? DateTime.now,
+       super(const AuthState(status: AuthStatus.unknown));
 
   final AuthRepository _repo;
   final Future<void> Function()? beforeSignOut;
   final Future<void> Function(UserProfile)? afterRestore;
   final Future<void> Function(UserProfile, String, String)? afterSignIn;
+  final DateTime Function() _clock;
+  final Duration silentReloginCooldown;
   int _generation = 0;
+  bool _canAutoRelogin = false;
+  bool _silentReloginInFlight = false;
+  DateTime? _lastSilentReloginFailureAt;
 
   bool isSignedInAs(int userId) =>
       mounted && state.isSignedIn && state.profile?.id == userId;
+
+  bool _inSilentReloginCooldown() {
+    final failedAt = _lastSilentReloginFailureAt;
+    if (failedAt == null) return false;
+    return _clock().difference(failedAt) < silentReloginCooldown;
+  }
+
+  Future<({String username, String password})?> _savedCredentials() async {
+    try {
+      final remember = await _repo.remembersPassword();
+      if (!remember) return null;
+      final username = (await _repo.lastUsername())?.trim();
+      final password = await _repo.savedPassword();
+      if (username == null ||
+          username.isEmpty ||
+          password == null ||
+          password.isEmpty) {
+        return null;
+      }
+      return (username: username, password: password);
+    } catch (error) {
+      AppLog.event(
+        'auth.credentials.read_error',
+        level: 'W',
+        fields: {'errorType': error.runtimeType.toString()},
+      );
+      return null;
+    }
+  }
+
+  void _notifyReloginSuccess(
+    UserProfile profile, {
+    required String username,
+    required String password,
+  }) {
+    final syncSignIn = afterSignIn;
+    if (syncSignIn != null) {
+      unawaited(
+        syncSignIn(profile, username, password).catchError((Object _) {}),
+      );
+      return;
+    }
+    final syncRestore = afterRestore;
+    if (syncRestore != null) {
+      unawaited(syncRestore(profile).catchError((Object _) {}));
+    }
+  }
+
+  /// Attempts a single silent re-login using saved credentials when "remember
+  /// password" is enabled. Returns `true` if state was handled (either signed
+  /// back in, cancelled by a newer generation, or signed out with an error).
+  Future<bool> _attemptSilentRelogin(
+    int generation, {
+    required String source,
+    Stopwatch? watch,
+  }) async {
+    if (_inSilentReloginCooldown()) return false;
+    final creds = await _savedCredentials();
+    if (!mounted || generation != _generation) return true;
+    if (creds == null) {
+      _canAutoRelogin = false;
+      return false;
+    }
+    _silentReloginInFlight = true;
+    AppLog.event('auth.relogin.start', fields: {'source': source});
+    try {
+      final profile = await _repo.signIn(
+        username: creds.username,
+        password: creds.password,
+        rememberPassword: true,
+      );
+      if (!mounted || generation != _generation) return true;
+      _canAutoRelogin = true;
+      _lastSilentReloginFailureAt = null;
+      AppLog.event(
+        'auth.relogin.ok',
+        fields: {
+          'source': source,
+          'userId': profile.id,
+          if (watch != null) 'elapsedMs': watch.elapsedMilliseconds,
+        },
+      );
+      state = AuthState(status: AuthStatus.signedIn, profile: profile);
+      _notifyReloginSuccess(
+        profile,
+        username: creds.username,
+        password: creds.password,
+      );
+      return true;
+    } catch (error, stack) {
+      _lastSilentReloginFailureAt = _clock();
+      AppLog.logAppError(
+        error: error,
+        stackTrace: stack,
+        source: 'auth_relogin_$source',
+      );
+      if (!mounted || generation != _generation) return true;
+      state = AuthState(
+        status: AuthStatus.signedOut,
+        errorMessage:
+            error is AuthException ? error.message : '登录已失效，请重新登录',
+      );
+      return true;
+    } finally {
+      _silentReloginInFlight = false;
+    }
+  }
+
+  Future<void> _expireWithSilentRelogin(int generation) async {
+    final handled = await _attemptSilentRelogin(
+      generation,
+      source: 'runtime_expired',
+    );
+    if (!handled && mounted && generation == _generation) {
+      state = const AuthState(
+        status: AuthStatus.signedOut,
+        errorMessage: '登录已失效，请重新登录',
+      );
+    }
+  }
 
   Future<void> bootstrap() async {
     final generation = ++_generation;
@@ -44,7 +172,14 @@ class AuthController extends StateNotifier<AuthState> {
       final hasCookie = await _repo.hasStoredCookies();
       if (!current()) return;
       if (!hasCookie) {
-        state = const AuthState(status: AuthStatus.signedOut);
+        final handled = await _attemptSilentRelogin(
+          generation,
+          source: 'bootstrap_no_cookie',
+          watch: watch,
+        );
+        if (!handled && current()) {
+          state = const AuthState(status: AuthStatus.signedOut);
+        }
         return;
       }
       try {
@@ -67,6 +202,8 @@ class AuthController extends StateNotifier<AuthState> {
       final profile = await _repo.tryRestoreSession();
       if (!current()) return;
       if (profile != null) {
+        _canAutoRelogin = (await _savedCredentials()) != null;
+        if (!current()) return;
         AppLog.event(
           'auth.restore.ok',
           fields: {
@@ -85,7 +222,14 @@ class AuthController extends StateNotifier<AuthState> {
           level: 'W',
           fields: {'errorType': 'restore_failed', 'hasCookieBlob': hasCookie},
         );
-        state = const AuthState(status: AuthStatus.signedOut);
+        final handled = await _attemptSilentRelogin(
+          generation,
+          source: 'bootstrap_expired',
+          watch: watch,
+        );
+        if (!handled && current()) {
+          state = const AuthState(status: AuthStatus.signedOut);
+        }
       }
     } catch (error, stack) {
       AppLog.logAppError(
@@ -106,12 +250,17 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   void expireSession() {
-    if (!state.isSignedIn) return;
-    _generation++;
-    state = const AuthState(
-      status: AuthStatus.signedOut,
-      errorMessage: '登录已失效，请重新登录',
-    );
+    if (!state.isSignedIn || _silentReloginInFlight) return;
+    if (!_canAutoRelogin || _inSilentReloginCooldown()) {
+      _generation++;
+      state = const AuthState(
+        status: AuthStatus.signedOut,
+        errorMessage: '登录已失效，请重新登录',
+      );
+      return;
+    }
+    final generation = ++_generation;
+    unawaited(_expireWithSilentRelogin(generation));
   }
 
   Future<void> signIn({
@@ -130,6 +279,8 @@ class AuthController extends StateNotifier<AuthState> {
         rememberPassword: rememberPassword,
       );
       if (!mounted || generation != _generation) return;
+      _canAutoRelogin = rememberPassword;
+      _lastSilentReloginFailureAt = null;
       state = AuthState(status: AuthStatus.signedIn, profile: profile);
       final sync = afterSignIn;
       if (sync != null) {
@@ -148,6 +299,8 @@ class AuthController extends StateNotifier<AuthState> {
 
   Future<void> signOut() async {
     final generation = ++_generation;
+    _canAutoRelogin = false;
+    _lastSilentReloginFailureAt = null;
     try {
       try {
         await beforeSignOut?.call();

@@ -27,6 +27,12 @@ class _Repository extends Fake implements AuthRepository {
   @override
   Future<bool> hasStoredCookies() async => true;
   @override
+  Future<bool> remembersPassword() async => false;
+  @override
+  Future<String?> lastUsername() async => null;
+  @override
+  Future<String?> savedPassword() async => null;
+  @override
   Future<UserProfile?> cachedProfile() async => profile;
   @override
   Future<UserProfile?> tryRestoreSession() async => profile;
