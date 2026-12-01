@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xmu_rollcall/app/app_brand.dart';
-import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/features/campus/campus_search_page.dart';
 import 'package:xmu_rollcall/features/homework/homework_badge.dart';
 import 'package:xmu_rollcall/app/app_toast.dart';
@@ -93,23 +92,10 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   void _openDesktopSearch() {
     AppShellSelect.closeAll();
     FocusManager.instance.primaryFocus?.unfocus();
-    final nav = _navKeys[_current]?.currentState;
-    if (nav != null) {
-      nav.push(
-        AppPageRoutes.build(
-          const CampusSearchPage(),
-          reduceMotion: MediaQuery.disableAnimationsOf(context),
-          touch: false,
-        ),
-      );
-      return;
-    }
-    Navigator.of(context, rootNavigator: true).push(
-      AppPageRoutes.build(
-        const CampusSearchPage(),
-        reduceMotion: MediaQuery.disableAnimationsOf(context),
-        touch: false,
-      ),
+    final hostCtx = _navKeys[_current]?.currentContext ?? context;
+    showAppCommandPalette<void>(
+      context: context,
+      builder: (_) => CampusSearchPage(modal: true, hostContext: hostCtx),
     );
   }
 
@@ -348,8 +334,15 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             ? () {
                                 AppShellSelect.closeAll();
                                 FocusManager.instance.primaryFocus?.unfocus();
-                                Navigator.of(context, rootNavigator: true).push(
-                                  AppPageRoutes.build(const CampusSearchPage()),
+                                final hostCtx =
+                                    _navKeys[_current]?.currentContext ??
+                                    context;
+                                showAppCommandPalette<void>(
+                                  context: context,
+                                  builder: (_) => CampusSearchPage(
+                                    modal: true,
+                                    hostContext: hostCtx,
+                                  ),
                                 );
                               }
                             : null,

@@ -160,6 +160,194 @@ void main() {
       expect(items[2].location, '联兴楼 102 18号座');
     });
 
+    test('merges consecutive periods of the same course on the same day', () {
+      final now = DateTime(2026, 11, 30, 8, 0);
+      final monday = DateTime(2026, 11, 30);
+
+      final schedule = AcademicSchedule(
+        term: '20261',
+        monday: monday,
+        fetchedAt: now,
+        rows: const [
+          AcademicCourseRow(
+            courseId: 'CS201',
+            courseName: '科技论文写作',
+            teachingClassId: '01',
+            instructor: '王茵子,郑清萍,李晓东',
+            room: '西部片区2号楼109',
+            weekday: 1,
+            firstPeriod: 5,
+            lastPeriod: 5,
+            startMinute: 14 * 60 + 30,
+            endMinute: 15 * 60 + 15,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS201',
+            courseName: '科技论文写作',
+            teachingClassId: '01',
+            instructor: '王茵子,郑清萍,李晓东',
+            room: '西部片区2号楼109',
+            weekday: 1,
+            firstPeriod: 6,
+            lastPeriod: 6,
+            startMinute: 15 * 60 + 25,
+            endMinute: 16 * 60 + 10,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS301',
+            courseName: '机器学习',
+            teachingClassId: '01',
+            instructor: '王程,臧彧',
+            room: '西部片区2号楼205',
+            weekday: 1,
+            firstPeriod: 2,
+            lastPeriod: 2,
+            startMinute: 8 * 60 + 55,
+            endMinute: 9 * 60 + 40,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS301',
+            courseName: '机器学习',
+            teachingClassId: '01',
+            instructor: '王程,臧彧',
+            room: '西部片区2号楼205',
+            weekday: 1,
+            firstPeriod: 3,
+            lastPeriod: 3,
+            startMinute: 10 * 60 + 10,
+            endMinute: 10 * 60 + 55,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS301',
+            courseName: '机器学习',
+            teachingClassId: '01',
+            instructor: '王程,臧彧',
+            room: '西部片区2号楼205',
+            weekday: 1,
+            firstPeriod: 4,
+            lastPeriod: 4,
+            startMinute: 11 * 60 + 5,
+            endMinute: 11 * 60 + 50,
+            weeks: {1},
+          ),
+        ],
+      );
+
+      final items = buildAgendaItems(now: now, schedule: schedule);
+      expect(items, hasLength(2));
+
+      expect(items[0].title, '机器学习');
+      expect(items[0].subtitle, '第2-4节 王程、臧彧');
+      expect(items[0].startAt, DateTime(2026, 11, 30, 8, 55));
+      expect(items[0].endAt, DateTime(2026, 11, 30, 11, 50));
+
+      expect(items[1].title, '科技论文写作');
+      expect(items[1].subtitle, '第5-6节 王茵子、郑清萍、李晓东');
+      expect(items[1].startAt, DateTime(2026, 11, 30, 14, 30));
+      expect(items[1].endAt, DateTime(2026, 11, 30, 16, 10));
+
+      final ics = buildAgendaIcs(items, now: now);
+      expect('BEGIN:VEVENT'.allMatches(ics).length, 2);
+    });
+
+    test('does not merge courses across noon/evening breaks or different rooms', () {
+      final now = DateTime(2026, 11, 30, 8, 0);
+      final monday = DateTime(2026, 11, 30);
+
+      final schedule = AcademicSchedule(
+        term: '20261',
+        monday: monday,
+        fetchedAt: now,
+        rows: const [
+          AcademicCourseRow(
+            courseId: 'CS401',
+            courseName: '编译原理',
+            teachingClassId: '01',
+            instructor: '张老师',
+            room: '海韵 101',
+            weekday: 1,
+            firstPeriod: 4,
+            lastPeriod: 4,
+            startMinute: 11 * 60 + 5,
+            endMinute: 11 * 60 + 50,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS401',
+            courseName: '编译原理',
+            teachingClassId: '01',
+            instructor: '张老师',
+            room: '海韵 101',
+            weekday: 1,
+            firstPeriod: 5,
+            lastPeriod: 5,
+            startMinute: 14 * 60 + 30,
+            endMinute: 15 * 60 + 15,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS401',
+            courseName: '编译原理',
+            teachingClassId: '01',
+            instructor: '张老师',
+            room: '海韵 101',
+            weekday: 1,
+            firstPeriod: 8,
+            lastPeriod: 8,
+            startMinute: 17 * 60 + 20,
+            endMinute: 18 * 60 + 5,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS401',
+            courseName: '编译原理',
+            teachingClassId: '01',
+            instructor: '张老师',
+            room: '海韵 101',
+            weekday: 1,
+            firstPeriod: 9,
+            lastPeriod: 9,
+            startMinute: 19 * 60 + 10,
+            endMinute: 19 * 60 + 55,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS402',
+            courseName: '数据结构',
+            teachingClassId: '01',
+            instructor: '李老师',
+            room: '海韵 201',
+            weekday: 1,
+            firstPeriod: 1,
+            lastPeriod: 1,
+            startMinute: 8 * 60,
+            endMinute: 8 * 60 + 45,
+            weeks: {1},
+          ),
+          AcademicCourseRow(
+            courseId: 'CS402',
+            courseName: '数据结构',
+            teachingClassId: '01',
+            instructor: '李老师',
+            room: '海韵 202',
+            weekday: 1,
+            firstPeriod: 2,
+            lastPeriod: 2,
+            startMinute: 8 * 60 + 55,
+            endMinute: 9 * 60 + 40,
+            weeks: {1},
+          ),
+        ],
+      );
+
+      final items = buildAgendaItems(now: now, schedule: schedule);
+      expect(items, hasLength(6));
+    });
+
     test('returns empty nudges when nothing is urgent (zero disturbance)', () {
       final now = DateTime(2026, 11, 30, 10, 0);
       final items = [

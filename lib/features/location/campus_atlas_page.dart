@@ -19,8 +19,13 @@ bool _mapGroup(TeachingGroup group) => !group.id.startsWith('independent-');
 
 /// Public maintained directory. No account providers, edits or location binding.
 class CampusAtlasPage extends StatefulWidget {
-  const CampusAtlasPage({super.key, this.initialCampus = Campus.xiangan});
+  const CampusAtlasPage({
+    super.key,
+    this.initialCampus = Campus.xiangan,
+    this.embedded = false,
+  });
   final Campus initialCampus;
+  final bool embedded;
   @override
   State<CampusAtlasPage> createState() => _CampusAtlasPageState();
 }
@@ -297,9 +302,7 @@ class _CampusAtlasPageState extends State<CampusAtlasPage> {
           TargetPlatform.linux,
         }.contains(Theme.of(context).platform);
         final mobile = !desktop && frame.maxWidth < 800;
-        return SubpageScaffold(
-          title: '校园地图',
-          body: Padding(
+        final body = Padding(
             padding: EdgeInsets.fromLTRB(
               mobile ? 0 : 24,
               mobile ? 0 : 4,
@@ -576,8 +579,9 @@ class _CampusAtlasPageState extends State<CampusAtlasPage> {
                 ),
               ],
             ),
-          ),
-        );
+          );
+        if (widget.embedded) return body;
+        return SubpageScaffold(title: '校园地图', body: body);
       },
     );
   }

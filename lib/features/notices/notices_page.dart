@@ -19,9 +19,10 @@ enum _NoticeScopeFilter { all, university, college }
 /// Public university & college notice aggregator with adaptive split-pane
 /// reading on desktop (>=860px) and detail page navigation on mobile/narrow.
 class NoticesPage extends ConsumerStatefulWidget {
-  const NoticesPage({super.key, this.initialQuery = ''});
+  const NoticesPage({super.key, this.initialQuery = '', this.embedded = false});
 
   final String initialQuery;
+  final bool embedded;
 
   @override
   ConsumerState<NoticesPage> createState() => _NoticesPageState();
@@ -102,21 +103,20 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     final filtered = _filterItems(state.items);
     final p = AppPalette.of(context);
 
-    return SubpageScaffold(
-      title: '校内通知',
-      actions: [
-        AppIconButton(
-          tooltip: '订阅源管理',
-          icon: const Icon(AppIcons.filter),
-          onPressed: _openSourceManager,
-        ),
-        AppIconButton(
-          tooltip: '刷新通知',
-          icon: const Icon(AppIcons.refresh),
-          onPressed: state.refreshing ? null : _handleRefresh,
-        ),
-      ],
-      body: AppPageViewport(
+    final actions = [
+      AppIconButton(
+        tooltip: '订阅源管理',
+        icon: const Icon(AppIcons.filter),
+        onPressed: _openSourceManager,
+      ),
+      AppIconButton(
+        tooltip: '刷新通知',
+        icon: const Icon(AppIcons.refresh),
+        onPressed: state.refreshing ? null : _handleRefresh,
+      ),
+    ];
+
+    final body = AppPageViewport(
         maxWidth: AppLayout.workspaceMaxWidth,
         builder: (context, insets) => LayoutBuilder(
           builder: (context, bounds) {
@@ -170,7 +170,16 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    filterBar,
+                    if (widget.embedded)
+                      Row(
+                        children: [
+                          Expanded(child: filterBar),
+                          const SizedBox(width: AppSpace.xs),
+                          ...actions,
+                        ],
+                      )
+                    else
+                      filterBar,
                     ?errorBanner,
                     const SizedBox(height: AppSpace.md),
                     Expanded(
@@ -199,7 +208,10 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        filterBar,
+                        _buildFilterBar(
+                          wide: false,
+                          embeddedActions: widget.embedded ? actions : null,
+                        ),
                         ?errorBanner,
                       ],
                     ),
@@ -222,11 +234,19 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
             );
           },
         ),
-      ),
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: '校内通知',
+      actions: actions,
+      body: body,
     );
   }
 
-  Widget _buildFilterBar({required bool wide}) {
+  Widget _buildFilterBar({
+    required bool wide,
+    List<Widget>? embeddedActions,
+  }) {
     final searchField = AppSearchField(
       key: const ValueKey('notices-search-field'),
       hintText: '搜索通知标题、来源或关键词',
@@ -262,7 +282,16 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        searchField,
+        if (embeddedActions != null)
+          Row(
+            children: [
+              Expanded(child: searchField),
+              const SizedBox(width: AppSpace.xs),
+              ...embeddedActions,
+            ],
+          )
+        else
+          searchField,
         const SizedBox(height: AppSpace.sm),
         segment,
       ],

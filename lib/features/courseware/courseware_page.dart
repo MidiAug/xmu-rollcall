@@ -27,10 +27,14 @@ class CoursewarePage extends ConsumerStatefulWidget {
     super.key,
     this.initialCourseId,
     this.initialTab = CoursewareTab.materials,
+    this.embedded = false,
+    this.showTabControl = true,
   });
 
   final int? initialCourseId;
   final CoursewareTab initialTab;
+  final bool embedded;
+  final bool showTabControl;
 
   @override
   ConsumerState<CoursewarePage> createState() => _CoursewarePageState();
@@ -218,21 +222,17 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
         ? const CoursewareContentState()
         : ref.watch(coursewareContentProvider(selectedCourseId));
 
-    return SubpageScaffold(
-      title: '课件与公告',
-      actions: [
-        AppIconButton(
-          tooltip: '刷新课件与公告',
-          icon: const Icon(AppIcons.refresh),
-          onPressed:
-              !auth.isSignedIn ||
-                  selectedCourseId == null ||
-                  contentState.refreshing
-              ? null
-              : () => _handleRefresh(selectedCourseId),
-        ),
-      ],
-      body: AppPageViewport(
+    final refreshAction = AppIconButton(
+      tooltip: '刷新课件与公告',
+      icon: const Icon(AppIcons.refresh),
+      onPressed:
+          !auth.isSignedIn ||
+              selectedCourseId == null ||
+              contentState.refreshing
+          ? null
+          : () => _handleRefresh(selectedCourseId),
+    );
+    final body = AppPageViewport(
         maxWidth: AppLayout.workspaceMaxWidth,
         builder: (context, insets) {
           final padX = AppSpace.pageXOf(context);
@@ -308,6 +308,61 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
                 );
               }
 
+              if (_tab == CoursewareTab.materials && wide) {
+                return Padding(
+                  padding: outerPadding,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: 224,
+                        child: _CourseRail(
+                          options: options,
+                          selectedCourseId: selectedCourseId,
+                          onSelect: (nextId) {
+                            if (nextId == selectedCourseId) return;
+                            ref
+                                    .read(
+                                      selectedCoursewareCourseIdProvider
+                                          .notifier,
+                                    )
+                                    .state =
+                                nextId;
+                            setState(() => _selectedBulletinId = null);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildTopBar(
+                                    wide: true,
+                                    options: options,
+                                    selectedCourseId: selectedCourseId,
+                                    showCourseSelect: false,
+                                  ),
+                                  ?partialBanner,
+                                  const SizedBox(height: AppSpace.md),
+                                ],
+                              ),
+                            ),
+                            _buildMaterialsSliver(
+                              contentState: contentState,
+                              courseId: selectedCourseId,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
               return CustomScrollView(
                 slivers: [
                   SliverPadding(
@@ -346,7 +401,14 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
             },
           );
         },
-      ),
+      );
+    if (widget.embedded) {
+      return body;
+    }
+    return SubpageScaffold(
+      title: '课件与公告',
+      actions: [refreshAction],
+      body: body,
     );
   }
 
@@ -354,6 +416,7 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
     required bool wide,
     required List<_CourseOption> options,
     required int selectedCourseId,
+    bool showCourseSelect = true,
   }) {
     final optionById = {for (final o in options) o.id: o};
     final courseSelect = AppShellSelect<int>(
@@ -408,11 +471,25 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
     if (wide) {
       return Row(
         children: [
-          courseSelect,
-          const SizedBox(width: AppSpace.sm),
-          tabControl,
-          const SizedBox(width: AppSpace.sm),
+          if (showCourseSelect) ...[
+            courseSelect,
+            const SizedBox(width: AppSpace.sm),
+          ],
+          if (widget.showTabControl) ...[
+            tabControl,
+            const SizedBox(width: AppSpace.sm),
+          ],
           Expanded(child: searchField),
+          if (widget.embedded) ...[
+            const SizedBox(width: AppSpace.xs),
+            AppIconButton(
+              tooltip: '刷新课件与公告',
+              icon: const Icon(AppIcons.refresh),
+              onPressed: contentStateRefreshing(selectedCourseId)
+                  ? null
+                  : () => _handleRefresh(selectedCourseId),
+            ),
+          ],
         ],
       );
     }
@@ -420,14 +497,34 @@ class _CoursewarePageState extends ConsumerState<CoursewarePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        courseSelect,
-        const SizedBox(height: AppSpace.sm),
-        tabControl,
+        if (widget.embedded)
+          Row(
+            children: [
+              Expanded(child: courseSelect),
+              const SizedBox(width: AppSpace.xs),
+              AppIconButton(
+                tooltip: '刷新课件与公告',
+                icon: const Icon(AppIcons.refresh),
+                onPressed: contentStateRefreshing(selectedCourseId)
+                    ? null
+                    : () => _handleRefresh(selectedCourseId),
+              ),
+            ],
+          )
+        else
+          courseSelect,
+        if (widget.showTabControl) ...[
+          const SizedBox(height: AppSpace.sm),
+          tabControl,
+        ],
         const SizedBox(height: AppSpace.sm),
         searchField,
       ],
     );
   }
+
+  bool contentStateRefreshing(int courseId) =>
+      ref.read(coursewareContentProvider(courseId)).refreshing;
 
   Widget? _buildPartialErrorBanner(BuildContext context, List<String> errors) {
     if (errors.isEmpty) return null;
@@ -1183,4 +1280,114 @@ String _safeFileName(String raw, {required int fallbackId}) {
       .replaceAll(RegExp(r'\s+'), ' ');
   if (cleaned.isEmpty) return 'courseware_$fallbackId';
   return cleaned;
+}
+
+class _CourseRail extends StatelessWidget {
+  const _CourseRail({
+    required this.options,
+    required this.selectedCourseId,
+    required this.onSelect,
+  });
+
+  final List<_CourseOption> options;
+  final int selectedCourseId;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Panel(
+      outlined: true,
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Text(
+              '本学期课程',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: p.muted,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: options.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 2),
+              itemBuilder: (context, index) {
+                final option = options[index];
+                return _CourseRailRow(
+                  title: option.title,
+                  selected: option.id == selectedCourseId,
+                  onTap: () => onSelect(option.id),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CourseRailRow extends StatefulWidget {
+  const _CourseRailRow({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_CourseRailRow> createState() => _CourseRailRowState();
+}
+
+class _CourseRailRowState extends State<_CourseRailRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final fill = widget.selected
+        ? p.accentSoft
+        : _hovered
+        ? (p.isDark
+              ? Colors.white.withValues(alpha: .05)
+              : Colors.black.withValues(alpha: .035))
+        : Colors.transparent;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.instant,
+          curve: AppMotion.instantCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
+          child: AppTruncatedText(
+            widget.title,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+              color: widget.selected ? p.primary : p.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

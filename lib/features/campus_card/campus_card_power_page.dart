@@ -281,6 +281,7 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
               if (saved.isNotEmpty)
                 SettingsSection(
                   header: '上次选择的宿舍',
+                  padTop: false,
                   hasLeading: false,
                   children: [
                     for (final entry in saved.entries)
@@ -297,7 +298,10 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
               if (readings.hasError ||
                   ref.read(electricityProvider.notifier).warning != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.md),
+                  padding: EdgeInsets.only(
+                    top: saved.isNotEmpty ? AppSpace.md : 0,
+                    bottom: AppSpace.md,
+                  ),
                   child: Text(
                     ref.read(electricityProvider.notifier).warning ??
                         '电费暂未读到，请检查校园网络后更新',
@@ -305,6 +309,11 @@ class _CampusCardPowerPageState extends ConsumerState<CampusCardPowerPage>
                 ),
               if (!editingRoom && resolved != null)
                 SettingsSection(
+                  padTop:
+                      saved.isNotEmpty &&
+                      !(readings.hasError ||
+                          ref.read(electricityProvider.notifier).warning !=
+                              null),
                   hasLeading: false,
                   children: [
                     SettingsRow(

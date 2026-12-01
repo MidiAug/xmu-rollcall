@@ -10,7 +10,8 @@ import 'exam_models.dart';
 import 'exam_providers.dart';
 
 class ExamPage extends ConsumerStatefulWidget {
-  const ExamPage({super.key});
+  const ExamPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<ExamPage> createState() => _ExamPageState();
 }
@@ -69,36 +70,33 @@ class _ExamPageState extends ConsumerState<ExamPage>
         auth.isSignedIn &&
         (data!.isLoading || ref.read(examSnapshotProvider.notifier).updating);
     final now = ref.read(examClockProvider)();
-    return SubpageScaffold(
-      title: '考试安排',
-      actions: [
-        if (auth.isSignedIn)
-          AppRefreshButton(
+    final refreshAction = auth.isSignedIn
+        ? AppRefreshButton(
             key: ValueKey('exams-refresh-${auth.profile?.id}-$selected'),
             tooltip: '更新考试安排',
             busy: updating,
             onRefresh: _refresh,
-          ),
-      ],
-      body: !auth.isSignedIn
-          ? const EmptyHint(
-              icon: AppIcons.person,
-              title: '请先登录',
-              detail: '查看当前账号的本科考试安排',
-            )
-          : data!.when(
-              skipLoadingOnReload: data.hasValue,
-              skipLoadingOnRefresh: data.hasValue,
-              loading: () => const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('正在读取考试安排…'),
-                  ],
-                ),
+          )
+        : null;
+    final body = !auth.isSignedIn
+        ? const EmptyHint(
+            icon: AppIcons.person,
+            title: '请先登录',
+            detail: '查看当前账号的本科考试安排',
+          )
+        : data!.when(
+            skipLoadingOnReload: data.hasValue,
+            skipLoadingOnRefresh: data.hasValue,
+            loading: () => const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('正在读取考试安排…'),
+                ],
               ),
+            ),
               error: (error, _) => EmptyHint(
                 icon: AppIcons.calendar,
                 title: '暂时无法读取考试安排',
@@ -141,7 +139,11 @@ class _ExamPageState extends ConsumerState<ExamPage>
                         contentInsets +
                         EdgeInsets.fromLTRB(
                           AppSpace.pageXOf(context),
-                          AppMobileUi.useTouchChrome(context) ? 16.0 : 12.0,
+                          widget.embedded
+                              ? AppSpace.md
+                              : (AppMobileUi.useTouchChrome(context)
+                                    ? 16.0
+                                    : 12.0),
                           AppSpace.pageXOf(context),
                           28,
                         ),
@@ -250,7 +252,14 @@ class _ExamPageState extends ConsumerState<ExamPage>
                   ),
                 );
               },
-            ),
+            );
+    if (widget.embedded) {
+      return body;
+    }
+    return SubpageScaffold(
+      title: '考试安排',
+      actions: [?refreshAction],
+      body: body,
     );
   }
 }

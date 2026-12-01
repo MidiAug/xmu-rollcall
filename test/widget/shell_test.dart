@@ -125,10 +125,10 @@ void main() {
     expect(find.byType(AppMobileNav), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('global-search-button')));
     await tester.pumpAndSettle();
-    expect(find.byType(AppMobileNav), findsNothing);
     expect(find.byKey(const ValueKey('campus-search-field')), findsOneWidget);
-    await tester.tap(find.byTooltip('返回'));
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-search-field')), findsNothing);
     expect(find.byType(AppMobileNav), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -344,7 +344,7 @@ void main() {
     await tester.tap(find.descendant(of: nav, matching: find.text('工具')));
     await tester.pumpAndSettle();
     expect(find.byType(CampusToolsPage), findsOneWidget);
-    expect(find.text('GPA 计算器'), findsOneWidget);
+    expect(find.text('学业档案'), findsOneWidget);
     expect(
       tester.widget<AppMobileNav>(nav).current,
       AppDestination.campusTools,
@@ -424,15 +424,15 @@ void main() {
       );
 
       final oldBack = tester
-          .widget<IconButton>(
+          .widget<GestureDetector>(
             find
-                .ancestor(
+                .descendant(
                   of: find.byTooltip('返回'),
-                  matching: find.byType(IconButton),
+                  matching: find.byType(GestureDetector),
                 )
                 .first,
           )
-          .onPressed!;
+          .onTap!;
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byTooltip('返回'), findsNothing);

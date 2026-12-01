@@ -395,6 +395,16 @@ abstract final class AppMotion {
   static const enter = Duration(milliseconds: 200);
   static const enterCurve = Curves.easeOutCubic;
 
+  /// Adaptive modals, bottom sheets, inspector drawers, and tab transitions.
+  static const modalEnter = Duration(milliseconds: 240);
+  static const modalExit = Duration(milliseconds: 180);
+  static const sheetEnter = Duration(milliseconds: 300);
+  static const sheetExit = Duration(milliseconds: 220);
+  static const drawerEnter = Duration(milliseconds: 250);
+  static const drawerExit = Duration(milliseconds: 190);
+  static const tabSwitch = Duration(milliseconds: 180);
+  static const springBounceCurve = Cubic(0.18, 0.96, 0.32, 1.0);
+
   /// Alias of [page] — prefer named tokens in new code.
   static const duration = page;
   static const curve = pageCurve;

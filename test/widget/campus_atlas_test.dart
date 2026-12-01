@@ -574,7 +574,7 @@ void main() {
     'the directory exports maintained groups, geometry and tool/search entry',
     () {
       expect(
-        campusTools.any((t) => t.id == 'campus-map' && t.title == '校园地图'),
+        campusTools.any((t) => t.id == 'campus-atlas' && t.title == '校园地图'),
         isTrue,
       );
       expect(campusSearchFeatures(null).any((t) => t.title == '校园地图'), isTrue);

@@ -8,6 +8,7 @@ import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/app/destinations.dart';
 import 'package:xmu_rollcall/core/theme/app_theme.dart';
 import 'package:xmu_rollcall/features/campus/campus_tools_page.dart';
+import 'package:xmu_rollcall/features/campus/hubs/campus_academic_hub_page.dart';
 import 'package:xmu_rollcall/features/grades/gpa_page.dart';
 import 'package:xmu_rollcall/features/grades/grade_models.dart';
 import 'package:xmu_rollcall/features/grades/grade_providers.dart';
@@ -64,7 +65,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          tester.getSize(find.byKey(const ValueKey('tool-gpa'))).width,
+          tester.getSize(find.byKey(const ValueKey('tool-logistics'))).width,
           (width - 44) / 2,
         );
         if (Platform.environment['CAPTURE_MOBILE_STYLE'] == '1') {
@@ -85,14 +86,15 @@ void main() {
             image.dispose();
           });
         }
-        await tester.tap(find.text('GPA 计算器'));
+        await tester.tap(find.text('学业档案'));
         await tester.pumpAndSettle();
+        expect(find.byType(CampusAcademicHubPage), findsOneWidget);
         expect(find.byType(GpaPage), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.byTooltip('返回'));
         await tester.pumpAndSettle();
         expect(find.byType(CampusToolsPage), findsOneWidget);
-        expect(find.byType(GpaPage), findsNothing);
+        expect(find.byType(CampusAcademicHubPage), findsNothing);
       });
     }
   }

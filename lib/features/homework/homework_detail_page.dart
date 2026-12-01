@@ -14,9 +14,44 @@ import 'package:xmu_rollcall/features/rollcall/rollcall_account.dart';
 
 /// 作业详情（只读）；右上「查看该课全部」。
 class HomeworkDetailPage extends ConsumerWidget {
-  const HomeworkDetailPage({super.key, required this.seed});
+  const HomeworkDetailPage({
+    super.key,
+    required this.seed,
+    this.inInspector = false,
+  });
 
   final HomeworkItem seed;
+  final bool inInspector;
+
+  static Future<void> show(
+    BuildContext context, {
+    required HomeworkItem seed,
+  }) {
+    final hostContext = context;
+    return showAppInspector<void>(
+      context: context,
+      title: '作业详情',
+      headerActions: [
+        if (seed.courseId != null && seed.courseId! > 0)
+          TextButton(
+            onPressed: () {
+              Navigator.of(hostContext, rootNavigator: true).maybePop();
+              if (!hostContext.mounted) return;
+              AppPageRoutes.push(
+                hostContext,
+                HomeworkCoursePage(
+                  courseId: seed.courseId!,
+                  courseName: seed.courseName,
+                  detailBuilder: (item) => HomeworkDetailPage(seed: item),
+                ),
+              );
+            },
+            child: const Text('课程作业'),
+          ),
+      ],
+      builder: (_) => HomeworkDetailPage(seed: seed, inInspector: true),
+    );
+  }
 
   void _openCourse(BuildContext context, int courseId, String courseName) {
     AppPageRoutes.push(
@@ -47,6 +82,74 @@ class HomeworkDetailPage extends ConsumerWidget {
     final async = ref.watch(homeworkDetailProvider(key));
     final courseId = async.valueOrNull?.courseId ?? seed.courseId;
 
+    Widget buildBody(EdgeInsets contentInsets) {
+      final pad = inInspector
+          ? const EdgeInsets.fromLTRB(20, AppSpace.md, 20, AppSpace.xl)
+          : contentInsets +
+              EdgeInsets.fromLTRB(pageX, AppSpace.md, pageX, AppSpace.xl);
+      return async.when(
+        skipLoadingOnReload: async.hasValue,
+        skipLoadingOnRefresh: async.hasValue,
+        loading: () => ListView(
+          padding: pad,
+          children: [_DetailBody(item: seed, loadingDetail: true)],
+        ),
+        error: (e, _) => ListView(
+          padding: inInspector
+              ? const EdgeInsets.all(20)
+              : contentInsets + EdgeInsets.all(pageX),
+          children: [
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '拉取失败',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('$e', style: TextStyle(color: p.muted)),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () =>
+                        ref.invalidate(homeworkDetailProvider(key)),
+                    child: const Text('重试'),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '以下为列表缓存摘要',
+                    style: TextStyle(fontSize: 12, color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            _DetailBody(item: seed),
+          ],
+        ),
+        data: (item) => ListView(
+          padding: pad,
+          children: [
+            _DetailBody(item: item),
+            if (courseId == null || courseId <= 0) ...[
+              const SizedBox(height: AppSpace.md),
+              Text(
+                '未提供课程信息，暂时无法查看该课全部作业。',
+                style: TextStyle(fontSize: 12, color: p.muted),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (inInspector) {
+      return buildBody(EdgeInsets.zero);
+    }
+
     return SubpageScaffold(
       title: '作业详情',
       actions: [
@@ -61,65 +164,7 @@ class HomeworkDetailPage extends ConsumerWidget {
           ),
       ],
       body: AppPageViewport(
-        builder: (context, contentInsets) => async.when(
-          skipLoadingOnReload: async.hasValue,
-          skipLoadingOnRefresh: async.hasValue,
-          loading: () => ListView(
-            padding:
-                contentInsets +
-                EdgeInsets.fromLTRB(pageX, AppSpace.md, pageX, AppSpace.xl),
-            children: [_DetailBody(item: seed, loadingDetail: true)],
-          ),
-          error: (e, _) => ListView(
-            padding: contentInsets + EdgeInsets.all(pageX),
-            children: [
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '拉取失败',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text('$e', style: TextStyle(color: p.muted)),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () =>
-                          ref.invalidate(homeworkDetailProvider(key)),
-                      child: const Text('重试'),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '以下为列表缓存摘要',
-                      style: TextStyle(fontSize: 12, color: p.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.md),
-              _DetailBody(item: seed),
-            ],
-          ),
-          data: (item) => ListView(
-            padding:
-                contentInsets +
-                EdgeInsets.fromLTRB(pageX, AppSpace.md, pageX, AppSpace.xl),
-            children: [
-              _DetailBody(item: item),
-              if (courseId == null || courseId <= 0) ...[
-                const SizedBox(height: AppSpace.md),
-                Text(
-                  '未提供课程信息，暂时无法查看该课全部作业。',
-                  style: TextStyle(fontSize: 12, color: p.muted),
-                ),
-              ],
-            ],
-          ),
-        ),
+        builder: (context, contentInsets) => buildBody(contentInsets),
       ),
     );
   }

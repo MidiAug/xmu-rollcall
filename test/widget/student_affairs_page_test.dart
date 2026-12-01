@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'package:xmu_rollcall/core/network/rate_limiter.dart';
 import 'package:xmu_rollcall/core/theme/app_theme.dart';
@@ -163,9 +164,19 @@ void main() {
       // Switch to 快捷服务 (nested menus)
       await tester.tap(find.text('快捷服务'));
       await tester.pumpAndSettle();
+      expect(find.text('常用服务'), findsOneWidget);
       expect(find.text('日常服务'), findsOneWidget);
       expect(find.text('心理预约'), findsOneWidget);
       expect(find.text('勤工助学'), findsOneWidget);
+
+      final sections = tester
+          .widgetList<SettingsSection>(find.byType(SettingsSection))
+          .toList();
+      expect(sections, hasLength(2));
+      expect(sections[0].header, '常用服务');
+      expect(sections[0].padTop, isFalse);
+      expect(sections[1].header, '日常服务');
+      expect(sections[1].padTop, isTrue);
 
       // Search filters services
       await tester.enterText(find.byType(TextField), '心理');

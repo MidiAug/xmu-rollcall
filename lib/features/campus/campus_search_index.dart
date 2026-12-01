@@ -29,6 +29,10 @@ import 'package:xmu_rollcall/features/student_affairs/student_affairs_page.dart'
 import 'package:xmu_rollcall/features/study_resources/study_repo_browser_page.dart';
 import 'package:xmu_rollcall/features/study_resources/study_resource_catalog.dart';
 import 'package:xmu_rollcall/features/study_resources/study_resources_page.dart';
+import 'hubs/campus_academic_hub_page.dart';
+import 'hubs/campus_notices_hub_page.dart';
+import 'hubs/campus_schedule_hub_page.dart';
+import 'hubs/campus_study_hub_page.dart';
 
 class CampusSearchEntry {
   const CampusSearchEntry(
@@ -47,6 +51,34 @@ class CampusSearchEntry {
 }
 
 List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
+  CampusSearchEntry(
+    '日程与时间',
+    '近期日程 DDL、考试安排与学年校历',
+    '日程 时间 DDL 考试 校历 教学周 ICS',
+    AppIcons.serviceAgenda,
+    page: (_) => const CampusScheduleHubPage(),
+  ),
+  CampusSearchEntry(
+    '学业档案',
+    '成绩 GPA、培养进度与学术讲座',
+    '学业档案 GPA 绩点 成绩 培养进度 学分 学术讲座',
+    AppIcons.serviceProgress,
+    page: (_) => const CampusAcademicHubPage(),
+  ),
+  CampusSearchEntry(
+    '课程与资料',
+    '畅课课件讲义与开源学习资料',
+    '课程 资料 课件 讲义 开源 往年卷 笔记',
+    AppIcons.serviceCourseware,
+    page: (_) => const CampusStudyHubPage(),
+  ),
+  CampusSearchEntry(
+    '通知与公告',
+    '校院公开通知与畅课课程公告',
+    '通知 公告 校内通知 课程公告 教务处 学院',
+    AppIcons.serviceNotices,
+    page: (_) => const CampusNoticesHubPage(),
+  ),
   CampusSearchEntry(
     '厦大教室',
     '预约、自习、讲座与教室服务',

@@ -23,9 +23,14 @@ import 'study_resource_providers.dart';
 /// Open-source study resources hub with R25 card grid, college-aware ordering,
 /// mirror acceleration switch, and built-in GitHub tree browsing.
 class StudyResourcesPage extends ConsumerStatefulWidget {
-  const StudyResourcesPage({super.key, this.initialQuery = ''});
+  const StudyResourcesPage({
+    super.key,
+    this.initialQuery = '',
+    this.embedded = false,
+  });
 
   final String initialQuery;
+  final bool embedded;
 
   @override
   ConsumerState<StudyResourcesPage> createState() => _StudyResourcesPageState();
@@ -218,40 +223,39 @@ class _StudyResourcesPageState extends ConsumerState<StudyResourcesPage> {
       return 0;
     });
 
-    return SubpageScaffold(
-      title: '学习资料',
-      actions: [
-        AppButton(
-          label: githubAuth.isBound ? '@${githubAuth.login}' : '绑定 GitHub',
-          kind: AppButtonKind.secondary,
-          compact: true,
-          onPressed: () => showGithubBindDialog(context, ref),
-        ),
-        const SizedBox(width: AppSpace.xs),
-        AppIconButton(
-          tooltip: '刷新仓库活跃信息',
-          icon: const Icon(AppIcons.refresh, size: 18),
-          onPressed: metaState.refreshing
-              ? null
-              : () => ref
-                    .read(studyRepoMetaProvider.notifier)
-                    .refreshCatalog(manual: true),
-        ),
-      ],
-      body: Stack(
-        children: [
-          AppPageViewport(
-            maxWidth: AppLayout.workspaceMaxWidth,
-            builder: (context, insets) => ListView(
-              padding:
-                  insets +
-                  EdgeInsets.fromLTRB(
-                    AppSpace.pageXOf(context),
-                    AppSpace.pageXOf(context),
-                    AppSpace.pageXOf(context),
-                    AppSpace.pageXOf(context) + 72,
-                  ),
-          children: [
+    final actions = <Widget>[
+      AppButton(
+        label: githubAuth.isBound ? '@${githubAuth.login}' : '绑定 GitHub',
+        kind: AppButtonKind.secondary,
+        compact: true,
+        onPressed: () => showGithubBindDialog(context, ref),
+      ),
+      const SizedBox(width: AppSpace.xs),
+      AppIconButton(
+        tooltip: '刷新仓库活跃信息',
+        icon: const Icon(AppIcons.refresh, size: 18),
+        onPressed: metaState.refreshing
+            ? null
+            : () => ref
+                  .read(studyRepoMetaProvider.notifier)
+                  .refreshCatalog(manual: true),
+      ),
+    ];
+
+    final body = Stack(
+      children: [
+        AppPageViewport(
+          maxWidth: AppLayout.workspaceMaxWidth,
+          builder: (context, insets) => ListView(
+            padding:
+                insets +
+                EdgeInsets.fromLTRB(
+                  AppSpace.pageXOf(context),
+                  widget.embedded ? AppSpace.md : AppSpace.pageXOf(context),
+                  AppSpace.pageXOf(context),
+                  AppSpace.pageXOf(context) + 72,
+                ),
+            children: [
             LayoutBuilder(
               builder: (context, bounds) {
                 final narrow = bounds.maxWidth < 560;
@@ -286,9 +290,14 @@ class _StudyResourcesPageState extends ConsumerState<StudyResourcesPage> {
                     children: [
                       searchField,
                       const SizedBox(height: AppSpace.sm),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: mirrorSelect,
+                      Row(
+                        children: [
+                          mirrorSelect,
+                          if (widget.embedded) ...[
+                            const Spacer(),
+                            ...actions,
+                          ],
+                        ],
                       ),
                     ],
                   );
@@ -298,6 +307,10 @@ class _StudyResourcesPageState extends ConsumerState<StudyResourcesPage> {
                     Expanded(child: searchField),
                     const SizedBox(width: AppSpace.sm),
                     mirrorSelect,
+                    if (widget.embedded) ...[
+                      const SizedBox(width: AppSpace.xs),
+                      ...actions,
+                    ],
                   ],
                 );
               },
@@ -377,7 +390,6 @@ class _StudyResourcesPageState extends ConsumerState<StudyResourcesPage> {
                   );
                 },
               ),
-            const SizedBox(height: AppSpace.xl),
             SettingsSection(
               children: [
                 SettingsRow(
@@ -417,7 +429,12 @@ class _StudyResourcesPageState extends ConsumerState<StudyResourcesPage> {
             ),
           ),
         ],
-      ),
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: '学习资料',
+      actions: actions,
+      body: body,
     );
   }
 }

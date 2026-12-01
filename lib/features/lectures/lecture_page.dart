@@ -21,7 +21,8 @@ String _when(String source) {
 }
 
 class LecturesPage extends ConsumerStatefulWidget {
-  const LecturesPage({super.key});
+  const LecturesPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<LecturesPage> createState() => _LecturesPageState();
 }
@@ -106,29 +107,34 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
     final plan = requirement.valueOrNull;
     final state = ref.watch(lectureProvider),
         notifier = ref.read(lectureProvider.notifier);
-    return SubpageScaffold(
-      title: '学术讲座',
-      actions: [
-        AppRefreshButton(
-          busy: notifier.updating,
-          onRefresh: () async {
-            await Future.wait([
-              notifier.refresh(),
-              ref.read(lectureRequirementProvider.notifier).refresh(),
-            ]);
-            if (mounted) {
-              setState(() {
-                _extra.clear();
-                _hasLoadedMore = false;
-              });
-            }
-          },
-        ),
-      ],
-      body: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, insets) => ListView(
-          padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+    final refreshAction = AppRefreshButton(
+      busy: notifier.updating,
+      onRefresh: () async {
+        await Future.wait([
+          notifier.refresh(),
+          ref.read(lectureRequirementProvider.notifier).refresh(),
+        ]);
+        if (mounted) {
+          setState(() {
+            _extra.clear();
+            _hasLoadedMore = false;
+          });
+        }
+      },
+    );
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, insets) {
+        final padX = AppSpace.pageXOf(context);
+        return ListView(
+          padding:
+              insets +
+              EdgeInsets.fromLTRB(
+                padX,
+                widget.embedded ? AppSpace.md : padX,
+                padX,
+                padX,
+              ),
           children: [
             state.when(
               skipLoadingOnReload: state.hasValue,
@@ -327,11 +333,19 @@ class _LecturesPageState extends ConsumerState<LecturesPage> {
             if (_error ?? notifier.warning case final String message)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpace.md),
-                child: Text(message),
+                child: AppPartialWarningBanner(message: message),
               ),
-          ],
-        ),
-      ),
+            ],
+          );
+      },
+    );
+    if (widget.embedded) {
+      return body;
+    }
+    return SubpageScaffold(
+      title: '学术讲座',
+      actions: [refreshAction],
+      body: body,
     );
   }
 }

@@ -451,8 +451,8 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('考试安排'), findsOneWidget);
-          expect(find.text('GPA 计算器'), findsOneWidget);
+          expect(find.text('日程与时间'), findsOneWidget);
+          expect(find.text('学业档案'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await capture('tools');
           await tester.pumpWidget(const SizedBox.shrink());

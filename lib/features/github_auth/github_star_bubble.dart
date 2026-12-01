@@ -265,6 +265,7 @@ Future<void> showGithubBindDialog(BuildContext context, WidgetRef ref) {
                     ],
                     const SizedBox(height: AppSpace.md),
                     SettingsSection(
+                      padTop: false,
                       children: [
                         AppDisclosure(
                           title: '使用 GitHub Token 手动绑定',

@@ -195,6 +195,34 @@ void main() {
         reason: 'Grouped settings/detail rows in lib/features/settings/ must use AppSettingsGlyph instead of raw Icon(...): $violations',
       );
     });
+
+    test('forbids AppSegmentedControl in workspace hubs and AppHubSectionTabs', () {
+      final files = <File>[
+        File('lib/app/app_workspace_hub.dart'),
+        ..._scanDartFiles(const ['lib/features/campus/hubs']),
+      ];
+      final violations = <String>[];
+      for (final file in files) {
+        if (!file.existsSync()) continue;
+        final path = _normalizePath(file.path);
+        final lines = file.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          final line = lines[i];
+          if (line.trimLeft().startsWith('//') ||
+              line.trimLeft().startsWith('///')) {
+            continue;
+          }
+          if (line.contains('AppSegmentedControl')) {
+            violations.add('$path:${i + 1}');
+          }
+        }
+      }
+      expect(
+        violations,
+        isEmpty,
+        reason: 'Top-level hub tabs must use underline tabs in AppHubSectionTabs, not AppSegmentedControl: $violations',
+      );
+    });
   });
 
   group('Shared control four-tier height contract', () {

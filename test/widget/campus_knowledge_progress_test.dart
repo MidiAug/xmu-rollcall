@@ -266,8 +266,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('培养完成情况'));
-          await tester.tap(find.text('培养完成情况'));
+          await tester.ensureVisible(find.text('学业档案'));
+          await tester.tap(find.text('学业档案'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('培养进度'));
           await tester.pumpAndSettle();
           expect(find.byType(AcademicProgressPage), findsOneWidget);
           expect(find.text('尚缺学分'), findsOneWidget);
@@ -696,7 +698,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final tile = find.byKey(const ValueKey('tool-academic-progress'));
+        final tile = find.byKey(const ValueKey('tool-academic-hub'));
         expect(tile, findsOneWidget);
         if (width < 500) {
           expect(

@@ -5,8 +5,9 @@ import 'package:xmu_rollcall/features/schedule/academic_calendar.dart';
 
 /// Dates and week numbers come only from the maintained teaching periods.
 class CampusCalendarPage extends StatefulWidget {
-  const CampusCalendarPage({super.key, this.today});
+  const CampusCalendarPage({super.key, this.today, this.embedded = false});
   final DateTime? today;
+  final bool embedded;
   @override
   State<CampusCalendarPage> createState() => _CampusCalendarPageState();
 }
@@ -375,20 +376,18 @@ class _CampusCalendarPageState extends State<CampusCalendarPage> {
       ),
     );
 
-    return SubpageScaffold(
-      title: '学年校历',
-      body: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, insets) => ListView(
-          padding:
-              insets +
-              EdgeInsets.fromLTRB(
-                AppSpace.pageXOf(context),
-                20,
-                AppSpace.pageXOf(context),
-                32,
-              ),
-          children: [
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, insets) => ListView(
+        padding:
+            insets +
+            EdgeInsets.fromLTRB(
+              AppSpace.pageXOf(context),
+              widget.embedded ? AppSpace.md : 20,
+              AppSpace.pageXOf(context),
+              32,
+            ),
+        children: [
             if (!_years.contains(_requestedYear))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -435,8 +434,9 @@ class _CampusCalendarPageState extends State<CampusCalendarPage> {
             ),
           ],
         ),
-      ),
-    );
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(title: '学年校历', body: body);
   }
 }
 

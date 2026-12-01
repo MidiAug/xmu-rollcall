@@ -2,7 +2,6 @@ import 'homework_list_row.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/app/destinations.dart';
 import 'package:xmu_rollcall/platform/platform_hooks.dart';
@@ -158,7 +157,7 @@ class _HomeworkHubPageState extends ConsumerState<HomeworkHubPage>
   }
 
   void _openDetail(HomeworkItem item) {
-    AppPageRoutes.push(context, HomeworkDetailPage(seed: item));
+    HomeworkDetailPage.show(context, seed: item);
   }
 
   void _changeFilter(_TaskFilter filter) {

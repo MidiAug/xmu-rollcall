@@ -12,7 +12,8 @@ import 'shuttle_schedule_data.dart';
 
 /// Cross-campus shuttle timetable, next departure countdown, and stop guide.
 class ShuttlePage extends ConsumerStatefulWidget {
-  const ShuttlePage({super.key});
+  const ShuttlePage({super.key, this.embedded = false});
+  final bool embedded;
 
   @override
   ConsumerState<ShuttlePage> createState() => _ShuttlePageState();
@@ -45,63 +46,67 @@ class _ShuttlePageState extends ConsumerState<ShuttlePage> {
     final pageX = AppSpace.pageXOf(context);
     final stackGap = AppSpace.stackOf(context);
 
-    return SubpageScaffold(
-      title: '跨校区班车',
-      body: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, contentInsets) => LayoutBuilder(
-          builder: (context, constraints) {
-            final contentWidth =
-                constraints.maxWidth - contentInsets.horizontal - pageX * 2;
-            final wideDesktop = contentWidth >= 840;
-            final compactWidth = contentWidth < 600;
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, contentInsets) => LayoutBuilder(
+        builder: (context, constraints) {
+          final contentWidth =
+              constraints.maxWidth - contentInsets.horizontal - pageX * 2;
+          final wideDesktop = contentWidth >= 840;
+          final compactWidth = contentWidth < 600;
 
-            return ListView(
-              padding:
-                  contentInsets +
-                  EdgeInsets.fromLTRB(pageX, AppSpace.md, pageX, AppSpace.xl),
-              children: [
-                _FilterBar(
+          return ListView(
+            padding:
+                contentInsets +
+                EdgeInsets.fromLTRB(pageX, AppSpace.md, pageX, AppSpace.xl),
+            children: [
+              _FilterBar(
+                direction: direction,
+                dayType: dayType,
+                compact: compactWidth,
+                onDirectionChanged: (value) => ref
+                    .read(shuttleDirectionProvider.notifier)
+                    .setDirection(value),
+                onDayTypeChanged: (value) =>
+                    ref.read(shuttleDayTypeProvider.notifier).state = value,
+              ),
+              SizedBox(height: stackGap),
+              if (soonest != null) ...[
+                _NextShuttleHeroCard(
                   direction: direction,
                   dayType: dayType,
+                  route: soonest.route,
+                  result: soonest.result,
                   compact: compactWidth,
-                  onDirectionChanged: (value) => ref
-                      .read(shuttleDirectionProvider.notifier)
-                      .setDirection(value),
-                  onDayTypeChanged: (value) =>
-                      ref.read(shuttleDayTypeProvider.notifier).state = value,
                 ),
                 SizedBox(height: stackGap),
-                if (soonest != null) ...[
-                  _NextShuttleHeroCard(
-                    direction: direction,
-                    dayType: dayType,
-                    route: soonest.route,
-                    result: soonest.result,
-                    compact: compactWidth,
-                  ),
-                  SizedBox(height: stackGap),
-                ],
-                _RouteScheduleGrid(
-                  routes: routes,
-                  now: now,
-                  dayType: dayType,
-                  twoColumns: wideDesktop,
-                ),
-                SizedBox(height: stackGap),
-                _OfficialAndRulesSection(
-                  compact: compactWidth,
-                  onOpenOfficial: () => openCampusWebsite(
-                    context,
-                    title: '翔安校区班车信息',
-                    url: shuttleOfficialInfoUrl,
-                  ),
-                ),
               ],
-            );
-          },
-        ),
+              _RouteScheduleGrid(
+                routes: routes,
+                now: now,
+                dayType: dayType,
+                twoColumns: wideDesktop,
+              ),
+              SizedBox(height: stackGap),
+              _OfficialAndRulesSection(
+                compact: compactWidth,
+                onOpenOfficial: () => openCampusWebsite(
+                  context,
+                  title: '翔安校区班车信息',
+                  url: shuttleOfficialInfoUrl,
+                ),
+              ),
+            ],
+          );
+        },
       ),
+    );
+
+    if (widget.embedded) return body;
+
+    return SubpageScaffold(
+      title: '跨校区班车',
+      body: body,
     );
   }
 }

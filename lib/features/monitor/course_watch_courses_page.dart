@@ -14,8 +14,10 @@ class CourseWatchCoursesPage extends StatefulWidget {
     super.key,
     required this.ownerId,
     required this.targetId,
+    this.embedded = false,
   });
   final int ownerId, targetId;
+  final bool embedded;
   @override
   State<CourseWatchCoursesPage> createState() => _CourseWatchCoursesPageState();
 }
@@ -94,14 +96,14 @@ class _CourseWatchCoursesPageState extends State<CourseWatchCoursesPage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return SubpageScaffold(
-      title: '值守课程',
-      body: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, contentInsets) => LayoutBuilder(
-          builder: (context, bounds) => ListView(
-            padding: contentInsets + EdgeInsets.all(AppSpace.pageXOf(context)),
-            children: [
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, contentInsets) => LayoutBuilder(
+        builder: (context, bounds) => ListView(
+          padding: widget.embedded
+              ? const EdgeInsets.fromLTRB(20, 14, 20, 20)
+              : contentInsets + EdgeInsets.all(AppSpace.pageXOf(context)),
+          children: [
               if (_error != null) ...[
                 Text(_error!, style: TextStyle(color: p.danger)),
                 TextButton(onPressed: _load, child: const Text('重新读取')),
@@ -154,8 +156,9 @@ class _CourseWatchCoursesPageState extends State<CourseWatchCoursesPage> {
             ],
           ),
         ),
-      ),
-    );
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(title: '值守课程', body: body);
   }
 
   Widget _courseCard(CatalogCourse course, AppPalette p) => SettingsSection(

@@ -7,6 +7,9 @@ class SubpageScaffold extends StatelessWidget {
     required this.body,
     this.actions,
     this.onBack,
+    this.parentLabel,
+    this.headerCenter,
+    this.desktopMaxWidth,
     this.hasUnsavedChanges,
     this.isBusy,
   });
@@ -14,6 +17,9 @@ class SubpageScaffold extends StatelessWidget {
   final Widget body;
   final List<Widget>? actions;
   final VoidCallback? onBack;
+  final String? parentLabel;
+  final Widget? headerCenter;
+  final double? desktopMaxWidth;
   final bool Function()? hasUnsavedChanges;
   final bool Function()? isBusy;
   @override
@@ -33,6 +39,9 @@ class SubpageScaffold extends StatelessWidget {
       }
     }
 
+    final resolvedParent =
+        parentLabel ?? ShellTabScope.maybeOf(context)?.current.label;
+
     Widget child;
     if (PlatformHooks.isDesktop && !AppMobileUi.useTouchChrome(context)) {
       final root = navigator == Navigator.of(context, rootNavigator: true);
@@ -46,6 +55,9 @@ class SubpageScaffold extends StatelessWidget {
               child: DesktopPage(
                 title: title,
                 onBack: onBack != null || navigator.canPop() ? back : null,
+                parentLabel: resolvedParent,
+                headerCenter: headerCenter,
+                maxWidth: desktopMaxWidth,
                 actions: actions ?? const [],
                 child: body,
               ),
@@ -64,37 +76,53 @@ class SubpageScaffold extends StatelessWidget {
               value: _overlayForSurface(p.surface),
               child: ColoredBox(
                 color: p.surface,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    top: MediaQuery.viewPaddingOf(context).top,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: p.divider)),
                   ),
-                  child: SizedBox(
-                    height: AppMobileUi.toolbarHeight,
-                    child: Row(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.viewPaddingOf(context).top,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (onBack != null || navigator.canPop())
-                          AppIconButton(
-                            tooltip: '返回',
-                            extent: 48,
-                            onPressed: back,
-                            icon: const Icon(AppIcons.back),
-                          )
-                        else
-                          const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: p.ink,
-                            ),
+                        SizedBox(
+                          height: AppMobileUi.toolbarHeight,
+                          child: Row(
+                            children: [
+                              if (onBack != null || navigator.canPop())
+                                AppIconButton(
+                                  tooltip: '返回',
+                                  extent: 48,
+                                  onPressed: back,
+                                  icon: const Icon(AppIcons.back),
+                                )
+                              else
+                                const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                    color: p.ink,
+                                  ),
+                                ),
+                              ),
+                              ...?actions,
+                              const SizedBox(width: 8),
+                            ],
                           ),
                         ),
-                        ...?actions,
-                        const SizedBox(width: 8),
+                        if (headerCenter != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                            child: headerCenter!,
+                          ),
                       ],
                     ),
                   ),

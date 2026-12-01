@@ -66,7 +66,8 @@ class AcademicProgressCreditsTrailing extends ConsumerWidget {
 }
 
 class AcademicProgressPage extends ConsumerStatefulWidget {
-  const AcademicProgressPage({super.key});
+  const AcademicProgressPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<AcademicProgressPage> createState() =>
       _AcademicProgressPageState();
@@ -90,34 +91,31 @@ class _AcademicProgressPageState extends ConsumerState<AcademicProgressPage> {
         ? ref.read(academicProgressProvider.notifier)
         : null;
     final p = AppPalette.of(context);
-    return SubpageScaffold(
-      title: '培养完成情况',
-      actions: [
-        if (signedIn)
-          AppRefreshButton(
+    final refreshAction = signedIn
+        ? AppRefreshButton(
             tooltip: '核对教务结果',
             busy: notifier!.updating,
             onRefresh: _refresh,
-          ),
-      ],
-      body: !signedIn
-          ? const EmptyHint(
-              icon: AppIcons.person,
-              title: '请先登录',
-              detail: '查看所选账号的培养进度',
-            )
-          : data!.when(
-              skipLoadingOnReload: false,
-              skipLoadingOnRefresh: data.hasValue,
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => EmptyHint(
-                icon: AppIcons.document,
-                title: '暂时无法读取培养进度',
-                detail: error is FormatException
-                    ? error.message
-                    : '请稍后重试，或重新登录所选账号',
-                action: AppButton(label: '重试', onPressed: _refresh),
-              ),
+          )
+        : null;
+    final body = !signedIn
+        ? const EmptyHint(
+            icon: AppIcons.person,
+            title: '请先登录',
+            detail: '查看所选账号的培养进度',
+          )
+        : data!.when(
+            skipLoadingOnReload: false,
+            skipLoadingOnRefresh: data.hasValue,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => EmptyHint(
+              icon: AppIcons.document,
+              title: '暂时无法读取培养进度',
+              detail: error is FormatException
+                  ? error.message
+                  : '请稍后重试，或重新登录所选账号',
+              action: AppButton(label: '重试', onPressed: _refresh),
+            ),
               data: (snapshot) {
                 final modules = buildAcademicProgressModuleOverview(
                   snapshot.modules,
@@ -144,9 +142,18 @@ class _AcademicProgressPageState extends ConsumerState<AcademicProgressPage> {
                 );
                 return AppPageViewport(
                   maxWidth: AppLayout.workspaceMaxWidth,
-                  builder: (context, insets) => ListView(
-                    padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-                    children: [
+                  builder: (context, insets) {
+                    final padX = AppSpace.pageXOf(context);
+                    return ListView(
+                      padding:
+                          insets +
+                          EdgeInsets.fromLTRB(
+                            padX,
+                            widget.embedded ? AppSpace.md : padX,
+                            padX,
+                            padX,
+                          ),
+                      children: [
                       if (notifier!.updating)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpace.md),
@@ -449,10 +456,18 @@ class _AcademicProgressPageState extends ConsumerState<AcademicProgressPage> {
                         ),
                       ),
                     ],
-                  ),
+                  );
+                  },
                 );
               },
-            ),
+            );
+    if (widget.embedded) {
+      return body;
+    }
+    return SubpageScaffold(
+      title: '培养完成情况',
+      actions: [?refreshAction],
+      body: body,
     );
   }
 }

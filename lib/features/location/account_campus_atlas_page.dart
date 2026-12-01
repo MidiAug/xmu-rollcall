@@ -16,7 +16,8 @@ final selectedCollegeCampusProvider = Provider<Campus?>((ref) {
 });
 
 class AccountCampusAtlasPage extends ConsumerWidget {
-  const AccountCampusAtlasPage({super.key});
+  const AccountCampusAtlasPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final identity = ref.watch(browserIdentityProvider);
@@ -24,6 +25,7 @@ class AccountCampusAtlasPage extends ConsumerWidget {
     return CampusAtlasPage(
       key: ValueKey(identity),
       initialCampus: campus ?? Campus.xiangan,
+      embedded: embedded,
     );
   }
 }

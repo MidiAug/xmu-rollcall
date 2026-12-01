@@ -14,10 +14,12 @@ class GpaSimulatorPage extends ConsumerStatefulWidget {
     super.key,
     this.initialExcludeGeneral = false,
     this.initialExcludedIds = const {},
+    this.embedded = false,
   });
 
   final bool initialExcludeGeneral;
   final Set<String> initialExcludedIds;
+  final bool embedded;
 
   @override
   ConsumerState<GpaSimulatorPage> createState() => _GpaSimulatorPageState();
@@ -399,100 +401,105 @@ class _GpaSimulatorPageState extends ConsumerState<GpaSimulatorPage> {
     }
     final data = auth.isSignedIn ? ref.watch(gradeSnapshotProvider) : null;
 
-    return SubpageScaffold(
-      title: 'GPA 模拟试算',
-      actions: [
-        if (auth.isSignedIn && data?.hasValue == true)
-          AppButton(
-            key: const ValueKey('sim-reset-button'),
-            label: '重置',
-            kind: AppButtonKind.quiet,
-            compact: true,
-            onPressed: _simulation.hasChanges ? _resetSimulation : null,
-          ),
-      ],
-      body: !auth.isSignedIn
-          ? const EmptyHint(
-              icon: AppIcons.person,
-              title: '请先登录',
-              detail: '模拟试算基于当前选中账号的已读取成绩',
-            )
-          : data!.when(
-              skipLoadingOnReload: data.hasValue,
-              skipLoadingOnRefresh: data.hasValue,
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => EmptyHint(
-                icon: AppIcons.document,
-                title: '暂时无法读取成绩',
-                detail: error is FormatException
-                    ? error.message
-                    : '请先返回成绩页刷新数据后再试算',
-                action: AppButton(
-                  label: '重试',
-                  onPressed: () => ref.invalidate(gradeSnapshotProvider),
-                ),
+    final body = !auth.isSignedIn
+        ? const EmptyHint(
+            icon: AppIcons.person,
+            title: '请先登录',
+            detail: '模拟试算基于当前选中账号的已读取成绩',
+          )
+        : data!.when(
+            skipLoadingOnReload: data.hasValue,
+            skipLoadingOnRefresh: data.hasValue,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => EmptyHint(
+              icon: AppIcons.document,
+              title: '暂时无法读取成绩',
+              detail: error is FormatException
+                  ? error.message
+                  : '请先返回成绩页刷新数据后再试算',
+              action: AppButton(
+                label: '重试',
+                onPressed: () => ref.invalidate(gradeSnapshotProvider),
               ),
-              data: (snapshot) {
-                final graduate = snapshot.education == 'graduate';
-                final result = computeSimulatedGpa(
-                  snapshot.records,
-                  _simulation,
-                  graduate: graduate,
-                  excludeGeneral: _excludeGeneral,
-                  excludedIds: _excludedIds,
-                );
-                final eligibleRecords = snapshot.records
-                    .where(
-                      (r) =>
-                          r.eligible &&
-                          !_excludedIds.contains(r.id) &&
-                          !(_excludeGeneral && r.generalEducation),
-                    )
-                    .toList();
+            ),
+            data: (snapshot) {
+              final graduate = snapshot.education == 'graduate';
+              final result = computeSimulatedGpa(
+                snapshot.records,
+                _simulation,
+                graduate: graduate,
+                excludeGeneral: _excludeGeneral,
+                excludedIds: _excludedIds,
+              );
+              final eligibleRecords = snapshot.records
+                  .where(
+                    (r) =>
+                        r.eligible &&
+                        !_excludedIds.contains(r.id) &&
+                        !(_excludeGeneral && r.generalEducation),
+                  )
+                  .toList();
 
-                final overviewCard = _buildOverviewCard(
-                  context,
-                  result,
-                  graduate: graduate,
-                );
-                final addFormCard = _buildAddCourseCard(
-                  context,
-                  graduate: graduate,
-                );
-                final rightContent = _buildCoursesColumn(
-                  context,
-                  eligibleRecords: eligibleRecords,
-                  graduate: graduate,
-                );
+              final overviewCard = _buildOverviewCard(
+                context,
+                result,
+                graduate: graduate,
+              );
+              final addFormCard = _buildAddCourseCard(
+                context,
+                graduate: graduate,
+              );
+              final rightContent = _buildCoursesColumn(
+                context,
+                eligibleRecords: eligibleRecords,
+                graduate: graduate,
+              );
 
-                return AppPageViewport(
-                  maxWidth: AppLayout.workspaceMaxWidth,
-                  builder: (context, contentInsets) => LayoutBuilder(
-                    builder: (context, bounds) {
-                      final wide = bounds.maxWidth >= 840;
-                      final padding =
-                          contentInsets +
-                          EdgeInsets.fromLTRB(
-                            AppSpace.pageXOf(context),
-                            12,
-                            AppSpace.pageXOf(context),
-                            24,
-                          );
-                      if (wide) {
-                        return ListView(
-                          padding: padding,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  flex: 5,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      overviewCard,
-                                      const SizedBox(height: 16),
+              return AppPageViewport(
+                maxWidth: AppLayout.workspaceMaxWidth,
+                builder: (context, contentInsets) => LayoutBuilder(
+                  builder: (context, bounds) {
+                    final wide = bounds.maxWidth >= 840;
+                    final padding = widget.embedded
+                        ? const EdgeInsets.fromLTRB(20, 14, 20, 20)
+                        : contentInsets +
+                              EdgeInsets.fromLTRB(
+                                AppSpace.pageXOf(context),
+                                12,
+                                AppSpace.pageXOf(context),
+                                24,
+                              );
+                    final resetRow = widget.embedded && _simulation.hasChanges
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: AppButton(
+                                key: const ValueKey('sim-reset-button'),
+                                label: '重置模拟',
+                                kind: AppButtonKind.quiet,
+                                compact: true,
+                                onPressed: _resetSimulation,
+                              ),
+                            ),
+                          )
+                        : null;
+                    if (wide) {
+                      return ListView(
+                        padding: padding,
+                        children: [
+                          ?resetRow,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    overviewCard,
+                                    const SizedBox(height: 16),
                                       addFormCard,
                                     ],
                                   ),
@@ -507,6 +514,7 @@ class _GpaSimulatorPageState extends ConsumerState<GpaSimulatorPage> {
                       return ListView(
                         padding: padding,
                         children: [
+                          ?resetRow,
                           overviewCard,
                           const SizedBox(height: 16),
                           addFormCard,
@@ -518,7 +526,21 @@ class _GpaSimulatorPageState extends ConsumerState<GpaSimulatorPage> {
                   ),
                 );
               },
-            ),
+            );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: 'GPA 模拟试算',
+      actions: [
+        if (auth.isSignedIn && data?.hasValue == true)
+          AppButton(
+            key: const ValueKey('sim-reset-button'),
+            label: '重置',
+            kind: AppButtonKind.quiet,
+            compact: true,
+            onPressed: _simulation.hasChanges ? _resetSimulation : null,
+          ),
+      ],
+      body: body,
     );
   }
 

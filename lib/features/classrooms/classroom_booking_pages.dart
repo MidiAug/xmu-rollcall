@@ -404,31 +404,33 @@ class _BookingsState extends ConsumerState<ClassroomBookingsPage>
               const Center(child: CircularProgressIndicator()),
             if (loaded && rows.isEmpty)
               const EmptyHint(icon: AppIcons.calendar, title: '暂无预约'),
-            for (final row in rows)
+            for (var i = 0; i < rows.length; i++)
               SettingsSection(
-                padTop: false,
+                padTop: i > 0,
                 hasLeading: false,
                 children: [
                   SettingsRow(
-                    title: '${row.room} ${row.seat}',
-                    subtitle: '${row.status}\n${row.periods.join('\n')}',
-                    trailing: row.canCancel
+                    title: '${rows[i].room} ${rows[i].seat}',
+                    subtitle: '${rows[i].status}\n${rows[i].periods.join('\n')}',
+                    trailing: rows[i].canCancel
                         ? AppButton(
                             label: '取消预约',
                             compact: true,
                             kind: AppButtonKind.secondary,
-                            onPressed: busy ? null : () => cancel(row),
+                            onPressed: busy ? null : () => cancel(rows[i]),
                           )
                         : null,
                   ),
                 ],
               ),
-            if (nextPage != null || seminarNext != null)
+            if (nextPage != null || seminarNext != null) ...[
+              if (rows.isNotEmpty) const SizedBox(height: AppSpace.md),
               AppButton(
                 label: '加载更多',
                 busy: busy,
                 onPressed: () => load(more: true),
               ),
+            ],
           ],
         ),
       ),

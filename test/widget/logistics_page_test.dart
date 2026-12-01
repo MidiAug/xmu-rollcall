@@ -133,7 +133,7 @@ void main() {
   }
   testWidgets('tool directory opens the real logistics module', (tester) async {
     await pump(tester, directory: true);
-    final tile = find.byKey(const ValueKey('tool-logistics'));
+    final tile = find.byKey(const ValueKey('tool-affairs-hub'));
     await tester.ensureVisible(tile);
     await tester.tap(tile);
     await tester.pumpAndSettle();

@@ -168,6 +168,7 @@ class _FeedbackState extends ConsumerState<ClassroomFeedbackPage>
                 const EmptyHint(icon: AppIcons.document, title: '暂无反馈记录'),
               if (rows != null && rows!.isNotEmpty)
                 SettingsSection(
+                  padTop: false,
                   hasLeading: false,
                   children: [
                     for (final row in rows!)

@@ -18,9 +18,14 @@ String _formatSyncStamp(DateTime? dt) {
 
 /// Read-only native Finance Billing («财务缴费») page.
 class FinancePage extends ConsumerStatefulWidget {
-  const FinancePage({super.key, this.initialTab = FinanceTab.unpaid});
+  const FinancePage({
+    super.key,
+    this.initialTab = FinanceTab.unpaid,
+    this.embedded = false,
+  });
 
   final FinanceTab initialTab;
+  final bool embedded;
 
   @override
   ConsumerState<FinancePage> createState() => _FinancePageState();
@@ -53,36 +58,40 @@ class _FinancePageState extends ConsumerState<FinancePage> {
   Widget build(BuildContext context) {
     final state = ref.watch(financeProvider);
     final notifier = ref.read(financeProvider.notifier);
-    final canPop = Navigator.of(context).canPop();
 
-    return PageScaffold(
-      title: '财务缴费',
-      onBack: canPop ? () => Navigator.of(context).maybePop() : null,
-      trailing: AppRefreshButton(
-        busy: notifier.updating,
-        onRefresh: () => notifier.refresh(),
-      ),
-      child: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, insets) => ListView(
-          padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-          children: [
-            state.when(
-              skipLoadingOnReload: state.hasValue,
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 64),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => _buildErrorPanel(
-                context,
-                error is FormatException ? error.message : '暂时无法读取财务缴费信息',
-                onRetry: () => notifier.refresh(afterMutation: true),
-              ),
-              data: (snapshot) => _buildContent(context, snapshot, notifier),
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, insets) => ListView(
+        padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+        children: [
+          state.when(
+            skipLoadingOnReload: state.hasValue,
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 64),
+              child: Center(child: CircularProgressIndicator()),
             ),
-          ],
-        ),
+            error: (error, _) => _buildErrorPanel(
+              context,
+              error is FormatException ? error.message : '暂时无法读取财务缴费信息',
+              onRetry: () => notifier.refresh(afterMutation: true),
+            ),
+            data: (snapshot) => _buildContent(context, snapshot, notifier),
+          ),
+        ],
       ),
+    );
+
+    if (widget.embedded) return body;
+
+    return SubpageScaffold(
+      title: '财务缴费',
+      actions: [
+        AppRefreshButton(
+          busy: notifier.updating,
+          onRefresh: () => notifier.refresh(),
+        ),
+      ],
+      body: body,
     );
   }
 
@@ -131,7 +140,6 @@ class _FinancePageState extends ConsumerState<FinancePage> {
     FinanceSnapshot snapshot,
     FinanceNotifier notifier,
   ) {
-    final palette = AppPalette.of(context);
     final warningText = [
       if (notifier.warning != null && notifier.warning!.isNotEmpty)
         notifier.warning!,
@@ -142,24 +150,9 @@ class _FinancePageState extends ConsumerState<FinancePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (warningText.isNotEmpty) ...[
-          Panel(
-            inset: true,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpace.md,
-              vertical: AppSpace.sm,
-            ),
-            child: Row(
-              children: [
-                Icon(AppIcons.info, size: 16, color: palette.warning),
-                const SizedBox(width: AppSpace.sm),
-                Expanded(
-                  child: Text(
-                    warningText,
-                    style: AppTypography.caption.copyWith(color: palette.ink),
-                  ),
-                ),
-              ],
-            ),
+          AppPartialWarningBanner(
+            message: warningText,
+            onRetry: () => notifier.refresh(),
           ),
           const SizedBox(height: AppSpace.md),
         ],

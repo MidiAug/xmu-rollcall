@@ -107,12 +107,22 @@ void main() {
       expect(find.text('词法分析器实验'), findsOneWidget);
       expect(find.text('计算机组成原理'), findsOneWidget);
 
-      // Verify two-column layout: countdown card sits to the right of filter bar.
+      // Verify two-column layout: countdown card sits to the right of filter bar
+      // and top-aligns with the first timeline card.
       final filterRect = tester.getRect(
         find.byType(AppSegmentedControl<AgendaFilter>),
       );
-      final countdownRect = tester.getRect(find.text('近期倒计时'));
-      expect(countdownRect.left, greaterThan(filterRect.left + 200));
+      final countdownHeadingRect = tester.getRect(find.text('近期倒计时'));
+      expect(countdownHeadingRect.left, greaterThan(filterRect.left + 200));
+
+      final timelinePanelRect = tester.getRect(find.byType(Panel).first);
+      final countdownCardRect = tester.getRect(
+        find.byType(AppGlassSurface).first,
+      );
+      expect(
+        (timelinePanelRect.top - countdownCardRect.top).abs(),
+        lessThan(1.0),
+      );
 
       // Switch filter to 考试 and verify only exam item stays visible in timeline.
       await tester.tap(
@@ -163,6 +173,65 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('系统日历导出'), findsOneWidget);
     });
+
+    testWidgets(
+      'shows ongoing badge during active class and hides category pill when filtered',
+      (tester) async {
+        final ongoingItems = [
+          AgendaItem(
+            id: 'class:ongoing',
+            title: '正在上的课程',
+            subtitle: '第1-2节 张老师',
+            location: '海韵 101',
+            startAt: fixedNow.subtract(const Duration(minutes: 15)),
+            endAt: fixedNow.add(const Duration(minutes: 30)),
+            kind: AgendaItemKind.classSession,
+          ),
+          AgendaItem(
+            id: 'class:upcoming',
+            title: '即将开始的课程',
+            subtitle: '第3-4节 李老师',
+            location: '海韵 202',
+            startAt: fixedNow.add(const Duration(hours: 2)),
+            endAt: fixedNow.add(const Duration(hours: 3, minutes: 40)),
+            kind: AgendaItemKind.classSession,
+          ),
+        ];
+
+        await pumpAgendaPage(
+          tester,
+          size: const Size(1200, 800),
+          theme: AppTheme.light().copyWith(platform: TargetPlatform.windows),
+          items: ongoingItems,
+        );
+
+        expect(find.text('进行中'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(Panel),
+            matching: find.text('课程'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AppSegmentedControl<AgendaFilter>),
+            matching: find.text('课程'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('进行中'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(Panel),
+            matching: find.text('课程'),
+          ),
+          findsNothing,
+        );
+      },
+    );
   });
 
   group('AgendaNudgeBar', () {

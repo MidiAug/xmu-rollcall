@@ -13,7 +13,8 @@ import 'grade_models.dart';
 import 'grade_providers.dart';
 
 class GpaPage extends ConsumerStatefulWidget {
-  const GpaPage({super.key});
+  const GpaPage({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<GpaPage> createState() => _GpaPageState();
 }
@@ -44,60 +45,62 @@ class _GpaPageState extends ConsumerState<GpaPage> {
       _excluded.clear();
     }
     final data = auth.isSignedIn ? ref.watch(gradeSnapshotProvider) : null;
-    return SubpageScaffold(
-      title: 'GPA 计算器',
-      actions: [
-        if (auth.isSignedIn && data?.hasValue == true)
-          AppIconButton(
-            key: const ValueKey('gpa-simulator-entry'),
-            tooltip: '模拟试算',
-            icon: const Icon(AppIcons.calculator, size: 18),
-            onPressed: () => AppPageRoutes.push(
-              context,
-              GpaSimulatorPage(
-                initialExcludeGeneral: _excludeGeneral,
-                initialExcludedIds: Set<String>.from(_excluded),
-              ),
+    final actions = <Widget>[
+      if (auth.isSignedIn && data?.hasValue == true)
+        AppIconButton(
+          key: const ValueKey('gpa-simulator-entry'),
+          tooltip: '模拟试算',
+          icon: const Icon(AppIcons.calculator, size: 18),
+          onPressed: () => showAppAdaptiveModal<void>(
+            context: context,
+            title: 'GPA 模拟试算',
+            desktopMaxWidth: 640,
+            expandBody: true,
+            builder: (_) => GpaSimulatorPage(
+              embedded: true,
+              initialExcludeGeneral: _excludeGeneral,
+              initialExcludedIds: Set<String>.from(_excluded),
             ),
           ),
-        AppActionMenu<String>(
-          tooltip: '更多 GPA 操作',
-          selectedValue: _excludeGeneral ? 'exclude-general' : null,
-          actions: [
-            if (auth.isSignedIn) ...[
-              AppMenuAction(
-                'refresh',
-                _refreshing ? '正在更新成绩…' : '更新成绩',
-                icon: AppIcons.refresh,
-                subtitle: data?.valueOrNull == null
-                    ? '尚无成功更新时间'
-                    : '上次更新 ${data!.valueOrNull!.at.toLocal().toString().substring(0, 16)}',
-              ),
-              if (data?.hasValue == true)
-                const AppMenuAction(
-                  'exclude-general',
-                  '排除通识课程',
-                  icon: AppIcons.filter,
-                ),
-            ],
-            const AppMenuAction('rules', '计算规则', icon: AppIcons.info),
-          ],
-          onSelected: (action) {
-            switch (action) {
-              case 'refresh':
-                _refresh(uid);
-              case 'exclude-general':
-                setState(() => _excludeGeneral = !_excludeGeneral);
-              case 'rules':
-                _showRules(
-                  graduate: data?.valueOrNull?.education == 'graduate',
-                );
-            }
-          },
         ),
-      ],
-      body: !auth.isSignedIn
-          ? const EmptyHint(
+      AppActionMenu<String>(
+        tooltip: '更多 GPA 操作',
+        selectedValue: _excludeGeneral ? 'exclude-general' : null,
+        actions: [
+          if (auth.isSignedIn) ...[
+            AppMenuAction(
+              'refresh',
+              _refreshing ? '正在更新成绩…' : '更新成绩',
+              icon: AppIcons.refresh,
+              subtitle: data?.valueOrNull == null
+                  ? '尚无成功更新时间'
+                  : '上次更新 ${data!.valueOrNull!.at.toLocal().toString().substring(0, 16)}',
+            ),
+            if (data?.hasValue == true)
+              const AppMenuAction(
+                'exclude-general',
+                '排除通识课程',
+                icon: AppIcons.filter,
+              ),
+          ],
+          const AppMenuAction('rules', '计算规则', icon: AppIcons.info),
+        ],
+        onSelected: (action) {
+          switch (action) {
+            case 'refresh':
+              _refresh(uid);
+            case 'exclude-general':
+              setState(() => _excludeGeneral = !_excludeGeneral);
+            case 'rules':
+              _showRules(
+                graduate: data?.valueOrNull?.education == 'graduate',
+              );
+          }
+        },
+      ),
+    ];
+    final body = !auth.isSignedIn
+        ? const EmptyHint(
               icon: AppIcons.person,
               title: '请先登录',
               detail: '成绩使用当前选中账号的教务会话',
@@ -183,6 +186,20 @@ class _GpaPageState extends ConsumerState<GpaPage> {
                             }
                           }),
                         );
+                        if (widget.embedded) {
+                          return Row(
+                            children: [
+                              if (bounds.maxWidth >= 600) ...[
+                                SizedBox(width: 340, child: segments),
+                                const Spacer(),
+                              ] else ...[
+                                Expanded(child: segments),
+                                const SizedBox(width: AppSpace.xs),
+                              ],
+                              ...actions,
+                            ],
+                          );
+                        }
                         return Align(
                           alignment: Alignment.centerLeft,
                           child: SizedBox(
@@ -448,7 +465,7 @@ class _GpaPageState extends ConsumerState<GpaPage> {
                         contentInsets +
                         EdgeInsets.fromLTRB(
                           AppSpace.pageXOf(context),
-                          12,
+                          widget.embedded ? AppSpace.md : 12,
                           AppSpace.pageXOf(context),
                           24,
                         ),
@@ -478,7 +495,14 @@ class _GpaPageState extends ConsumerState<GpaPage> {
                   ),
                 );
               },
-            ),
+            );
+    if (widget.embedded) {
+      return body;
+    }
+    return SubpageScaffold(
+      title: 'GPA 计算器',
+      actions: actions,
+      body: body,
     );
   }
 

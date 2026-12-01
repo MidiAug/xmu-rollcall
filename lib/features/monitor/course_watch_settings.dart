@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xmu_rollcall/app/app_page_routes.dart';
 import 'package:xmu_rollcall/app/app_switch.dart';
 import 'package:xmu_rollcall/app/app_toast.dart';
 import 'package:xmu_rollcall/app/chrome.dart';
@@ -200,11 +199,15 @@ class _CourseWatchSettingsState extends ConsumerState<CourseWatchSettings> {
                           );
                           return;
                         }
-                        await AppPageRoutes.push(
-                          context,
-                          CourseWatchCoursesPage(
+                        await showAppAdaptiveModal<void>(
+                          context: context,
+                          title: '值守课程',
+                          desktopMaxWidth: 560,
+                          expandBody: true,
+                          builder: (_) => CourseWatchCoursesPage(
                             ownerId: widget.ownerId,
                             targetId: widget.targetId,
+                            embedded: true,
                           ),
                         );
                         if (mounted) await _load();

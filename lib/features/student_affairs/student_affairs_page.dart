@@ -43,7 +43,9 @@ AppSettingsGlyphKind _menuGlyph(XmuxgMenuItem item) {
 }
 
 class StudentAffairsPage extends ConsumerStatefulWidget {
-  const StudentAffairsPage({super.key});
+  const StudentAffairsPage({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   ConsumerState<StudentAffairsPage> createState() => _StudentAffairsPageState();
@@ -67,7 +69,6 @@ class _StudentAffairsPageState extends ConsumerState<StudentAffairsPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(studentAffairsProvider);
     final notifier = ref.read(studentAffairsProvider.notifier);
-    final palette = AppPalette.of(context);
     final snapshot = state.valueOrNull;
 
     final messageMenu = snapshot?.findMenuByCode('MESSAGE_BOX');
@@ -75,149 +76,196 @@ class _StudentAffairsPageState extends ConsumerState<StudentAffairsPage> {
         messageMenu?.resolveUri(StudentAffairsClient.origin) ??
         StudentAffairsClient.messageBoxUrl;
 
-    return PageScaffold(
-      title: '学工办事',
-      trailing: AppRefreshButton(
+    final actionControls = [
+      AppButton(
+        label: '消息盒子',
+        icon: AppIcons.notification,
+        kind: AppButtonKind.quiet,
+        compact: true,
+        onPressed: () => _openPortal('消息盒子', messageUri),
+      ),
+      AppButton(
+        label: '学工平台',
+        icon: AppIcons.externalLink,
+        kind: AppButtonKind.quiet,
+        compact: true,
+        onPressed: () => _openPortal('学工平台', StudentAffairsClient.origin),
+      ),
+      AppRefreshButton(
         busy: notifier.updating,
         onRefresh: () => notifier.refresh(),
       ),
-      child: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, insets) => ListView(
-          padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-          children: [
-            Wrap(
-              spacing: AppSpace.sm,
-              runSpacing: AppSpace.sm,
-              children: [
-                AppButton(
-                  label: '消息盒子',
-                  icon: AppIcons.notification,
-                  kind: AppButtonKind.secondary,
-                  compact: true,
-                  onPressed: () => _openPortal('消息盒子', messageUri),
+    ];
+
+    final searchHint = switch (_tab) {
+      _StudentAffairsTab.applications => '搜索申请名称、节点或状态',
+      _StudentAffairsTab.todos => '搜索待办事项或环节',
+      _StudentAffairsTab.services => '搜索学工服务名称',
+    };
+
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, insets) => LayoutBuilder(
+        builder: (context, bounds) {
+          final wide = bounds.maxWidth >= 720;
+          return ListView(
+            padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+            children: [
+              if (widget.embedded) ...[
+                Wrap(
+                  spacing: AppSpace.xs,
+                  runSpacing: AppSpace.xs,
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: actionControls,
                 ),
-                AppButton(
-                  label: '学工平台',
-                  icon: AppIcons.externalLink,
-                  kind: AppButtonKind.secondary,
-                  compact: true,
-                  onPressed: () =>
-                      _openPortal('学工平台', StudentAffairsClient.origin),
-                ),
+                const SizedBox(height: AppSpace.sm),
               ],
-            ),
-            const SizedBox(height: AppSpace.md),
-            AppSegmentedControl<_StudentAffairsTab>(
-              value: _tab,
-              expanded: true,
-              trackOnTouch: true,
-              onChanged: (next) => setState(() => _tab = next),
-              segments: const [
-                AppSegment(
-                  value: _StudentAffairsTab.applications,
-                  label: '我的申请',
-                ),
-                AppSegment(value: _StudentAffairsTab.todos, label: '待办事项'),
-                AppSegment(value: _StudentAffairsTab.services, label: '快捷服务'),
-              ],
-            ),
-            const SizedBox(height: AppSpace.md),
-            AppSearchField(
-              controller: _searchController,
-              hintText: switch (_tab) {
-                _StudentAffairsTab.applications => '搜索申请名称、节点或状态',
-                _StudentAffairsTab.todos => '搜索待办事项或环节',
-                _StudentAffairsTab.services => '搜索学工服务名称',
-              },
-              onChanged: (value) => setState(() => _query = value.trim()),
-            ),
-            const SizedBox(height: AppSpace.md),
-            if (notifier.warning != null) ...[
-              Panel(
-                outlined: true,
-                child: Text(
-                  notifier.warning!,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: palette.warning),
-                ),
-              ),
-              const SizedBox(height: AppSpace.md),
-            ],
-            state.when(
-              skipLoadingOnReload: state.hasValue,
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Panel(
-                outlined: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (wide)
+                Row(
                   children: [
-                    Text(
-                      error is FormatException
-                          ? error.message
-                          : '暂时无法获取学工办事数据',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    Wrap(
-                      spacing: AppSpace.sm,
-                      runSpacing: AppSpace.sm,
-                      children: [
-                        AppButton(
-                          label: '重试',
-                          compact: true,
-                          onPressed: () => notifier.refresh(),
+                    AppSegmentedControl<_StudentAffairsTab>(
+                      value: _tab,
+                      expanded: false,
+                      onChanged: (next) => setState(() => _tab = next),
+                      segments: const [
+                        AppSegment(
+                          value: _StudentAffairsTab.applications,
+                          label: '我的申请',
                         ),
-                        AppButton(
-                          label: '打开学工平台',
-                          kind: AppButtonKind.secondary,
-                          compact: true,
-                          onPressed: () => _openPortal(
-                            '学工平台',
-                            StudentAffairsClient.origin,
-                          ),
+                        AppSegment(
+                          value: _StudentAffairsTab.todos,
+                          label: '待办事项',
+                        ),
+                        AppSegment(
+                          value: _StudentAffairsTab.services,
+                          label: '快捷服务',
                         ),
                       ],
                     ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: AppSearchField(
+                        controller: _searchController,
+                        hintText: searchHint,
+                        onChanged: (value) =>
+                            setState(() => _query = value.trim()),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                AppSegmentedControl<_StudentAffairsTab>(
+                  value: _tab,
+                  expanded: true,
+                  trackOnTouch: true,
+                  onChanged: (next) => setState(() => _tab = next),
+                  segments: const [
+                    AppSegment(
+                      value: _StudentAffairsTab.applications,
+                      label: '我的申请',
+                    ),
+                    AppSegment(
+                      value: _StudentAffairsTab.todos,
+                      label: '待办事项',
+                    ),
+                    AppSegment(
+                      value: _StudentAffairsTab.services,
+                      label: '快捷服务',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.sm),
+                AppSearchField(
+                  controller: _searchController,
+                  hintText: searchHint,
+                  onChanged: (value) => setState(() => _query = value.trim()),
+                ),
+              ],
+              const SizedBox(height: AppSpace.md),
+              if (notifier.warning != null) ...[
+                AppPartialWarningBanner(
+                  message: notifier.warning!,
+                  onRetry: () => notifier.refresh(),
+                ),
+                const SizedBox(height: AppSpace.md),
+              ],
+              state.when(
+                skipLoadingOnReload: state.hasValue,
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpace.xl),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (error, _) => Panel(
+                  outlined: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        error is FormatException
+                            ? error.message
+                            : '暂时无法获取学工办事数据',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpace.md),
+                      Wrap(
+                        spacing: AppSpace.sm,
+                        runSpacing: AppSpace.sm,
+                        children: [
+                          AppButton(
+                            label: '重试',
+                            compact: true,
+                            onPressed: () => notifier.refresh(),
+                          ),
+                          AppButton(
+                            label: '打开学工平台',
+                            kind: AppButtonKind.secondary,
+                            compact: true,
+                            onPressed: () => _openPortal(
+                              '学工平台',
+                              StudentAffairsClient.origin,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                data: (data) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (data.partialWarnings.isNotEmpty) ...[
+                      AppPartialWarningBanner(
+                        message: data.partialWarnings.join('；'),
+                      ),
+                      const SizedBox(height: AppSpace.md),
+                    ],
+                    switch (_tab) {
+                      _StudentAffairsTab.applications => _buildApplications(
+                        context,
+                        data,
+                      ),
+                      _StudentAffairsTab.todos => _buildTodos(context, data),
+                      _StudentAffairsTab.services => _buildServices(
+                        context,
+                        data,
+                      ),
+                    },
                   ],
                 ),
               ),
-              data: (data) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (data.partialWarnings.isNotEmpty) ...[
-                    Panel(
-                      outlined: true,
-                      child: Text(
-                        data.partialWarnings.join('；'),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodySmall?.copyWith(color: palette.muted),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                  ],
-                  switch (_tab) {
-                    _StudentAffairsTab.applications => _buildApplications(
-                      context,
-                      data,
-                    ),
-                    _StudentAffairsTab.todos => _buildTodos(context, data),
-                    _StudentAffairsTab.services => _buildServices(
-                      context,
-                      data,
-                    ),
-                  },
-                ],
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
+    );
+
+    if (widget.embedded) return body;
+
+    return SubpageScaffold(
+      title: '学工办事',
+      actions: actionControls,
+      body: body,
     );
   }
 
@@ -441,32 +489,39 @@ class _StudentAffairsPageState extends ConsumerState<StudentAffairsPage> {
 
     final sections = <Widget>[];
     final standalone = <XmuxgMenuItem>[];
+    final grouped = <({String header, List<XmuxgMenuItem> items})>[];
 
     for (final menu in data.menus) {
       final children = menu.flattenOpenable();
       if (menu.subMenus.isNotEmpty && children.isNotEmpty) {
-        sections.add(
-          SettingsSection(
-            header: menu.name.isEmpty ? '学工服务' : menu.name,
-            padTop: sections.isNotEmpty,
-            children: [
-              for (final child in children) _buildMenuRow(child),
-            ],
-          ),
-        );
+        grouped.add((
+          header: menu.name.isEmpty ? '学工服务' : menu.name,
+          items: children,
+        ));
       } else if (menu.isOpenable) {
         standalone.add(menu);
       }
     }
 
     if (standalone.isNotEmpty) {
-      sections.insert(
-        0,
+      sections.add(
         SettingsSection(
           header: '常用服务',
           padTop: false,
           children: [
             for (final item in standalone) _buildMenuRow(item),
+          ],
+        ),
+      );
+    }
+
+    for (final group in grouped) {
+      sections.add(
+        SettingsSection(
+          header: group.header,
+          padTop: sections.isNotEmpty,
+          children: [
+            for (final child in group.items) _buildMenuRow(child),
           ],
         ),
       );

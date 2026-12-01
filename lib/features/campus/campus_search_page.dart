@@ -16,7 +16,15 @@ import 'package:xmu_rollcall/features/settings/courses_page.dart';
 
 /// A real local index and official guide directory. No external AI requests.
 class CampusSearchPage extends ConsumerStatefulWidget {
-  const CampusSearchPage({super.key});
+  const CampusSearchPage({
+    super.key,
+    this.modal = false,
+    this.hostContext,
+  });
+
+  final bool modal;
+  final BuildContext? hostContext;
+
   @override
   ConsumerState<CampusSearchPage> createState() => _CampusSearchPageState();
 }
@@ -31,17 +39,22 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
 
   Future<void> _open(CampusSearchEntry entry, {bool help = false}) async {
     FocusScope.of(context).unfocus();
+    final target = widget.modal ? (widget.hostContext ?? context) : context;
+    if (widget.modal) {
+      Navigator.of(context).pop();
+    }
+    if (!target.mounted) return;
     if (entry.url != null) {
       await openCampusWebsite(
-        context,
+        target,
         title: entry.title,
         url: Uri.parse(entry.url!),
       );
     } else if (entry.page != null) {
       unawaited(
         AppPageRoutes.push(
-          context,
-          help ? _FeatureHelpPage(entry: entry) : entry.page!(context),
+          target,
+          help ? _FeatureHelpPage(entry: entry) : entry.page!(target),
         ),
       );
     }
@@ -53,7 +66,12 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
       return;
     }
     FocusScope.of(context).unfocus();
-    AppPageRoutes.push(context, page);
+    final target = widget.modal ? (widget.hostContext ?? context) : context;
+    if (widget.modal) {
+      Navigator.of(context).pop();
+    }
+    if (!target.mounted) return;
+    AppPageRoutes.push(target, page);
   }
 
   @override
@@ -148,6 +166,134 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
       trailing: const Icon(AppIcons.right, size: 18),
       onTap: () => _open(e, help: wantsHelp && e.help.isNotEmpty),
     );
+    final searchField = AppSearchField(
+      key: const ValueKey('campus-search-field'),
+      controller: _query,
+      autofocus: true,
+      hintText: '搜索功能、课程与校园办事',
+      onChanged: (_) => setState(() {}),
+    );
+    final resultsList = ListView(
+      padding: android
+          ? EdgeInsets.only(
+              bottom: MediaQuery.viewPaddingOf(context).bottom,
+            )
+          : const EdgeInsets.only(bottom: 16),
+      keyboardDismissBehavior: android
+          ? ScrollViewKeyboardDismissBehavior.onDrag
+          : ScrollViewKeyboardDismissBehavior.manual,
+      children: [
+        section(
+          q.isEmpty
+              ? '常用功能'
+              : wantsHelp
+              ? '使用帮助'
+              : '功能',
+          (q.isEmpty
+                  ? [
+                      for (final title in [
+                        '本学期课表',
+                        '学年校历',
+                        '考试安排',
+                        'GPA 计算器',
+                        '培养完成情况',
+                        '厦大指南',
+                      ])
+                        matchedFeatures.firstWhere(
+                          (e) => e.title == title,
+                        ),
+                    ]
+                  : matchedFeatures)
+              .map(entry)
+              .toList(),
+        ),
+        section('当前账号的作业', [
+          for (final item in homework.take(20))
+            SettingsRow(
+              truncateTitle: true,
+              leading: Icon(AppIcons.homework, color: p.muted),
+              title: item.title,
+              subtitle: item.courseName,
+              subtitleMaxLines: 1,
+              trailing: const Icon(AppIcons.right, size: 18),
+              onTap: () => _openPersonal(
+                HomeworkDetailPage(seed: item),
+                owner,
+                scope,
+              ),
+            ),
+        ]),
+        section('当前账号的课程', [
+          for (final name in courses.take(20))
+            SettingsRow(
+              truncateTitle: true,
+              leading: Icon(AppIcons.calendar, color: p.muted),
+              title: name,
+              subtitle: '在课表中查看',
+              trailing: const Icon(AppIcons.right, size: 18),
+              onTap: () => _openPersonal(
+                CoursesPage(assistUserId: scope),
+                owner,
+                scope,
+              ),
+            ),
+        ]),
+        if (q.isNotEmpty)
+          section('校园知识与办事', matchedGuides.map(entry).toList()),
+        if (q.isNotEmpty &&
+            matchedFeatures.isEmpty &&
+            matchedGuides.isEmpty &&
+            homework.isEmpty &&
+            courses.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(32),
+            child: Text('没有找到结果，试试功能名称或关键词'),
+          ),
+        if (q.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Text(
+              '个人内容按当前账号显示',
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: p.muted,
+              ),
+            ),
+          ),
+      ],
+    );
+    if (widget.modal) {
+      final touch = AppMobileUi.useTouchChrome(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+            child: Row(
+              children: [
+                Expanded(child: searchField),
+                if (!touch) ...[
+                  const SizedBox(width: 8),
+                  AppIconButton(
+                    tooltip: '关闭 (ESC)',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: p.divider),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: resultsList,
+            ),
+          ),
+        ],
+      );
+    }
     return SubpageScaffold(
       title: '搜索',
       body: Padding(
@@ -159,105 +305,8 @@ class _CampusSearchPageState extends ConsumerState<CampusSearchPage> {
         ),
         child: Column(
           children: [
-            AppSearchField(
-              key: const ValueKey('campus-search-field'),
-              controller: _query,
-              autofocus: true,
-              hintText: '搜索功能、课程与校园办事',
-              onChanged: (_) => setState(() {}),
-            ),
-            Expanded(
-              child: ListView(
-                padding: android
-                    ? EdgeInsets.only(
-                        bottom: MediaQuery.viewPaddingOf(context).bottom,
-                      )
-                    : null,
-                keyboardDismissBehavior: android
-                    ? ScrollViewKeyboardDismissBehavior.onDrag
-                    : ScrollViewKeyboardDismissBehavior.manual,
-                children: [
-                  section(
-                    q.isEmpty
-                        ? '常用功能'
-                        : wantsHelp
-                        ? '使用帮助'
-                        : '功能',
-                    (q.isEmpty
-                            ? [
-                                for (final title in [
-                                  '本学期课表',
-                                  '学年校历',
-                                  '考试安排',
-                                  'GPA 计算器',
-                                  '培养完成情况',
-                                  '厦大指南',
-                                ])
-                                  matchedFeatures.firstWhere(
-                                    (e) => e.title == title,
-                                  ),
-                              ]
-                            : matchedFeatures)
-                        .map(entry)
-                        .toList(),
-                  ),
-                  section('当前账号的作业', [
-                    for (final item in homework.take(20))
-                      SettingsRow(
-                        truncateTitle: true,
-                        leading: Icon(AppIcons.homework, color: p.muted),
-                        title: item.title,
-                        subtitle: item.courseName,
-                        subtitleMaxLines: 1,
-                        trailing: const Icon(AppIcons.right, size: 18),
-                        onTap: () => _openPersonal(
-                          HomeworkDetailPage(seed: item),
-                          owner,
-                          scope,
-                        ),
-                      ),
-                  ]),
-                  section('当前账号的课程', [
-                    for (final name in courses.take(20))
-                      SettingsRow(
-                        truncateTitle: true,
-                        leading: Icon(AppIcons.calendar, color: p.muted),
-                        title: name,
-                        subtitle: '在课表中查看',
-                        trailing: const Icon(AppIcons.right, size: 18),
-                        onTap: () => _openPersonal(
-                          CoursesPage(assistUserId: scope),
-                          owner,
-                          scope,
-                        ),
-                      ),
-                  ]),
-                  if (q.isNotEmpty)
-                    section('校园知识与办事', matchedGuides.map(entry).toList()),
-                  if (q.isNotEmpty &&
-                      matchedFeatures.isEmpty &&
-                      matchedGuides.isEmpty &&
-                      homework.isEmpty &&
-                      courses.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text('没有找到结果，试试功能名称或关键词'),
-                    ),
-                  if (q.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Text(
-                        '个人内容按当前账号显示',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: p.muted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            searchField,
+            Expanded(child: resultsList),
           ],
         ),
       ),

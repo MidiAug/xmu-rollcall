@@ -15,7 +15,8 @@ import 'logistics_form_widgets.dart';
 import 'logistics_provider.dart';
 
 class LogisticsRepairForm extends ConsumerStatefulWidget {
-  const LogisticsRepairForm({super.key});
+  const LogisticsRepairForm({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<LogisticsRepairForm> createState() =>
       _LogisticsRepairFormState();
@@ -292,16 +293,13 @@ class _LogisticsRepairFormState extends ConsumerState<LogisticsRepairForm>
   @override
   Widget build(BuildContext context) {
     watchIdentity();
-    return SubpageScaffold(
-      title: '我要报修',
-      isBusy: () => busy || uploading,
-      hasUnsavedChanges: () =>
-          content.text.isNotEmpty || address.text.isNotEmpty,
-      body: AppPageViewport(
-        maxWidth: AppLayout.readingMaxWidth,
-        builder: (context, insets) => ListView(
-          padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-          children: [
+    final body = AppPageViewport(
+      maxWidth: AppLayout.readingMaxWidth,
+      builder: (context, insets) => ListView(
+        padding: widget.embedded
+            ? const EdgeInsets.fromLTRB(20, 14, 20, 20)
+            : insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+        children: [
             if (areas == null) ...[
               if (busy) const Center(child: CircularProgressIndicator()),
               if (error != null) Text(error!),
@@ -498,13 +496,21 @@ class _LogisticsRepairFormState extends ConsumerState<LogisticsRepairForm>
               ),
           ],
         ),
-      ),
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: '我要报修',
+      isBusy: () => busy || uploading,
+      hasUnsavedChanges: () =>
+          content.text.isNotEmpty || address.text.isNotEmpty,
+      body: body,
     );
   }
 }
 
 class LogisticsFeedbackForm extends ConsumerStatefulWidget {
-  const LogisticsFeedbackForm({super.key});
+  const LogisticsFeedbackForm({super.key, this.embedded = false});
+  final bool embedded;
   @override
   ConsumerState<LogisticsFeedbackForm> createState() =>
       _LogisticsFeedbackFormState();
@@ -659,15 +665,13 @@ class _LogisticsFeedbackFormState extends ConsumerState<LogisticsFeedbackForm>
   @override
   Widget build(BuildContext context) {
     watchIdentity();
-    return SubpageScaffold(
-      title: '意见反馈',
-      isBusy: () => busy || uploading,
-      hasUnsavedChanges: () => title.text.isNotEmpty || content.text.isNotEmpty,
-      body: AppPageViewport(
-        maxWidth: AppLayout.readingMaxWidth,
-        builder: (context, insets) => ListView(
-          padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-          children: [
+    final body = AppPageViewport(
+      maxWidth: AppLayout.readingMaxWidth,
+      builder: (context, insets) => ListView(
+        padding: widget.embedded
+            ? const EdgeInsets.fromLTRB(20, 14, 20, 20)
+            : insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+        children: [
             if (scopes == null) ...[
               if (busy) const Center(child: CircularProgressIndicator()),
               if (error != null) Text(error!),
@@ -796,7 +800,13 @@ class _LogisticsFeedbackFormState extends ConsumerState<LogisticsFeedbackForm>
               ),
           ],
         ),
-      ),
+      );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: '意见反馈',
+      isBusy: () => busy || uploading,
+      hasUnsavedChanges: () => title.text.isNotEmpty || content.text.isNotEmpty,
+      body: body,
     );
   }
 }

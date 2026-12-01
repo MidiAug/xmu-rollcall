@@ -189,37 +189,32 @@ void main() {
                 w.scrollDirection == Axis.vertical,
           );
           expect(tester.getRect(pageScroll).right, closeTo(width, .1));
-          expect(
-            find.text('学业与教务'),
-            width == 320 ? findsNothing : findsOneWidget,
-          );
-          expect(
-            find.text('校园与生活'),
-            width == 320 ? findsNothing : findsOneWidget,
-          );
-          expect(find.text(width == 320 ? '助教' : '研究生'), findsOneWidget);
+          expect(find.text('学业与日程'), findsOneWidget);
+          expect(find.text('生活与校园'), findsOneWidget);
+          expect(find.text('助教'), findsOneWidget);
           if (width == 320) {
             expect(
               find.byKey(const ValueKey('campus-websites-row')),
               findsNothing,
             );
             expect(find.text('常用网站'), findsNothing);
-            final progressRect = tester.getRect(
-              find.byKey(const ValueKey('tool-academic-progress')),
+            expect(find.text('厦大指南'), findsOneWidget);
+            final scheduleRect = tester.getRect(
+              find.byKey(const ValueKey('tool-schedule-hub')),
             );
-            final gpaRect = tester.getRect(
-              find.byKey(const ValueKey('tool-gpa')),
+            final academicRect = tester.getRect(
+              find.byKey(const ValueKey('tool-academic-hub')),
             );
-            expect(progressRect.top, gpaRect.top);
-            expect(progressRect.right, lessThan(gpaRect.left));
+            expect(scheduleRect.top, academicRect.top);
+            expect(scheduleRect.right, lessThan(academicRect.left));
             expect(
               tester
                   .getSize(find.byKey(const ValueKey('tool-ta-grading')))
                   .width,
-              closeTo(progressRect.width, 0.1),
+              closeTo(scheduleRect.width, 0.1),
             );
           } else {
-            for (final name in ['信息门户', '教务', '学工', '图书馆', '邮箱']) {
+            for (final name in ['厦大指南', '信息门户', '教务', '学工', '图书馆', '邮箱']) {
               expect(find.text(name), findsOneWidget);
               final linkFinder = find.ancestor(
                 of: find.text(name),
@@ -252,25 +247,31 @@ void main() {
 
             expect(
               tester.getTopLeft(find.text('常用网站')).dy,
-              greaterThan(tester.getTopLeft(find.text('研究生')).dy),
+              greaterThan(tester.getTopLeft(find.text('助教')).dy),
             );
           }
           expect(find.text('校园地图、考试安排、成绩计算与助教工具'), findsNothing);
-          final map = tester.getSize(
-            find.byKey(const ValueKey('tool-campus-map')),
+          final space = tester.getSize(
+            find.byKey(const ValueKey('tool-classrooms')),
           );
-          final exam = tester.getSize(find.byKey(const ValueKey('tool-exams')));
-          expect(map, exam);
+          final schedule = tester.getSize(
+            find.byKey(const ValueKey('tool-schedule-hub')),
+          );
+          expect(space, schedule);
           if (width >= 760) {
             for (final id in [
-              'gpa',
-              'calendar',
+              'academic-hub',
+              'study-hub',
+              'notices-hub',
+              'life-services',
+              'finance',
+              'shuttle',
+              'campus-atlas',
               'logistics',
-              'academic-progress',
-              'campus-guides',
+              'student-affairs',
               'ta-grading',
             ]) {
-              expect(tester.getSize(find.byKey(ValueKey('tool-$id'))), map);
+              expect(tester.getSize(find.byKey(ValueKey('tool-$id'))), space);
             }
           }
           await captureDesktopUi(tester, 'tools-directory-$width-$dark');
@@ -279,7 +280,9 @@ void main() {
             await tester.pumpAndSettle();
             await captureDesktopUi(tester, 'tools-websites-$width-$dark');
           }
-          await tester.ensureVisible(find.text('学年校历'));
+          await tester.ensureVisible(find.text('日程与时间'));
+          await tester.tap(find.text('日程与时间'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('学年校历'));
           await tester.pumpAndSettle();
           expect(find.byType(CampusCalendarPage), findsOneWidget);
@@ -291,7 +294,7 @@ void main() {
           await captureDesktopUi(tester, 'calendar-$width-$dark');
           await tester.tap(find.byTooltip('返回'));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text(width == 320 ? '助教' : '研究生'));
+          await tester.ensureVisible(find.text('助教'));
           expect(tester.takeException(), isNull);
         },
       );
@@ -390,12 +393,12 @@ void main() {
         findsNWidgets(campusTools.length),
       );
       expect(find.byType(BackdropFilter), findsNothing);
-      final map = tester.getRect(find.byKey(const ValueKey('tool-campus-map')));
+      final space = tester.getRect(find.byKey(const ValueKey('tool-classrooms')));
       final grading = tester.getRect(
         find.byKey(const ValueKey('tool-ta-grading')),
       );
-      expect(grading.size.width, closeTo(map.size.width, 0.1));
-      expect(grading.size.height, closeTo(map.size.height, 0.1));
+      expect(grading.size.width, closeTo(space.size.width, 0.1));
+      expect(grading.size.height, closeTo(space.size.height, 0.1));
       expect(grading.bottom, lessThan(1100));
       await captureDesktopUi(tester, 'gray-directory-shell-$dark');
       expect(tester.takeException(), isNull);

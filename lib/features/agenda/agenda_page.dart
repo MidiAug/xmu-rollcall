@@ -22,10 +22,12 @@ class AgendaPage extends ConsumerStatefulWidget {
     super.key,
     this.onCopyIcs,
     this.onExportIcs,
+    this.embedded = false,
   });
 
   final Future<void> Function(String icsContent)? onCopyIcs;
   final Future<void> Function(String icsContent, String filename)? onExportIcs;
+  final bool embedded;
 
   @override
   ConsumerState<AgendaPage> createState() => _AgendaPageState();
@@ -127,6 +129,102 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
         .toList(growable: false);
     final now = ref.watch(agendaNowProvider)();
 
+    final padX = AppSpace.pageXOf(context);
+    final topPad = widget.embedded ? AppSpace.md : padX;
+    final pagePadding = EdgeInsets.fromLTRB(padX, topPad, padX, padX);
+
+    final body = AppPageViewport(
+      maxWidth: AppLayout.workspaceMaxWidth,
+      builder: (context, contentInsets) => LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 840;
+          return asyncItems.when(
+            skipLoadingOnReload: asyncItems.hasValue,
+            skipLoadingOnRefresh: asyncItems.hasValue,
+            loading: () => const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('正在聚合本地日程…'),
+                ],
+              ),
+            ),
+            error: (_, _) => Center(
+              child: Padding(
+                padding: contentInsets + pagePadding,
+                child: const Panel(
+                  outlined: true,
+                  child: EmptyHint(
+                    icon: AppIcons.calendar,
+                    title: '无法读取本地日程缓存',
+                    detail: '请先在课表、作业或考试页面完成本地数据同步',
+                  ),
+                ),
+              ),
+            ),
+            data: (items) {
+              if (wide) {
+                return SingleChildScrollView(
+                  padding: contentInsets + pagePadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _buildFilterBar(compact: true),
+                      ),
+                      const SizedBox(height: AppSpace.lg),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _buildTimeline(context, filtered, now),
+                          ),
+                          const SizedBox(width: AppSpace.xl),
+                          SizedBox(
+                            width: 320,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const AppSectionHeading(
+                                  child: Text('近期倒计时'),
+                                ),
+                                _AgendaCountdownCard(items: items, now: now),
+                                const SizedBox(height: AppSpace.lg),
+                                _buildExportPanel(context, filtered),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView(
+                padding: contentInsets + pagePadding,
+                children: [
+                  const AppSectionHeading(child: Text('近期倒计时')),
+                  _AgendaCountdownCard(items: items, now: now),
+                  const SizedBox(height: AppSpace.md),
+                  _buildFilterBar(compact: false),
+                  const SizedBox(height: AppSpace.md),
+                  _buildTimeline(context, filtered, now),
+                  const SizedBox(height: AppSpace.lg),
+                  _buildExportPanel(context, filtered),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+
+    if (widget.embedded) return body;
+
     return SubpageScaffold(
       title: '日程中枢',
       actions: [
@@ -136,88 +234,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
           icon: const Icon(AppIcons.copy),
         ),
       ],
-      body: AppPageViewport(
-        maxWidth: AppLayout.workspaceMaxWidth,
-        builder: (context, contentInsets) => LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 840;
-            return asyncItems.when(
-              skipLoadingOnReload: asyncItems.hasValue,
-              skipLoadingOnRefresh: asyncItems.hasValue,
-              loading: () => const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('正在聚合本地日程…'),
-                  ],
-                ),
-              ),
-              error: (_, _) => Center(
-                child: Padding(
-                  padding: contentInsets,
-                  child: const Panel(
-                    outlined: true,
-                    child: EmptyHint(
-                      icon: AppIcons.calendar,
-                      title: '无法读取本地日程缓存',
-                      detail: '请先在课表、作业或考试页面完成本地数据同步',
-                    ),
-                  ),
-                ),
-              ),
-              data: (items) {
-                if (wide) {
-                  return SingleChildScrollView(
-                    padding: contentInsets,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildFilterBar(compact: true),
-                              const SizedBox(height: AppSpace.md),
-                              _buildTimeline(context, filtered, now),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.xl),
-                        SizedBox(
-                          width: 320,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _AgendaCountdownCard(items: items, now: now),
-                              const SizedBox(height: AppSpace.md),
-                              _buildExportPanel(context, filtered),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView(
-                  padding: contentInsets,
-                  children: [
-                    _AgendaCountdownCard(items: items, now: now),
-                    const SizedBox(height: AppSpace.md),
-                    _buildFilterBar(compact: false),
-                    const SizedBox(height: AppSpace.md),
-                    _buildTimeline(context, filtered, now),
-                    const SizedBox(height: AppSpace.lg),
-                    _buildExportPanel(context, filtered),
-                  ],
-                );
-              },
-            );
-          },
-        ),
-      ),
+      body: body,
     );
   }
 
@@ -243,16 +260,23 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
     DateTime now,
   ) {
     if (items.isEmpty) {
-      return Panel(
-        outlined: true,
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl),
-        child: EmptyHint(
-          icon: AppIcons.calendar,
-          title: _filter == AgendaFilter.all
-              ? '近期暂无已缓存日程'
-              : '暂无${_filter.label}日程',
-          detail: '日程中枢仅聚合本机已有课表、作业与考试缓存，不会产生额外网络请求',
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppSectionHeading(child: Text('日程安排')),
+          Panel(
+            outlined: true,
+            lifted: true,
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.xxl),
+            child: EmptyHint(
+              icon: AppIcons.calendar,
+              title: _filter == AgendaFilter.all
+                  ? '近期暂无已缓存日程'
+                  : '暂无${_filter.label}日程',
+              detail: '日程中枢仅聚合本机已有课表、作业与考试缓存，不会产生额外网络请求',
+            ),
+          ),
+        ],
       );
     }
 
@@ -266,15 +290,17 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
       groups.putIfAbsent(day, () => []).add(item);
     }
     final days = groups.keys.toList()..sort();
+    final showCategoryBadge = _filter == AgendaFilter.all;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < days.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpace.md),
+          if (i > 0) const SizedBox(height: AppSpace.lg),
           AppSectionHeading(child: Text(_formatDayHeading(days[i], now))),
           Panel(
             outlined: true,
+            lifted: true,
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,10 +311,14 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
                       height: 1,
                       thickness: 1,
                       color: AppPalette.of(context).divider,
-                      indent: 72,
+                      indent: 78,
                       endIndent: 16,
                     ),
-                  _AgendaTimelineRow(item: groups[days[i]]![j], now: now),
+                  _AgendaTimelineRow(
+                    item: groups[days[i]]![j],
+                    now: now,
+                    showCategoryBadge: showCategoryBadge,
+                  ),
                 ],
               ],
             ),
@@ -319,7 +349,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -329,7 +359,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
                 busy: _exporting,
                 onPressed: items.isEmpty ? null : () => _exportIcs(items),
               ),
-              const SizedBox(height: AppSpace.xs + 2),
+              const SizedBox(height: AppSpace.sm),
               AppButton(
                 label: '复制 ICS 文本',
                 icon: AppIcons.copy,
@@ -375,62 +405,57 @@ class _AgendaCountdownCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                '近期倒计时',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: p.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
-              if (next != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: next.urgent ? p.dangerSoft : p.accentSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    formatRelativeCountdown(next.startAt.difference(now)),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: next.urgent ? p.danger : p.primary,
-                      fontWeight: FontWeight.w600,
+          if (next != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: AppTruncatedText(
+                    next.title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: p.ink,
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.sm),
-          if (next != null) ...[
-            AppTruncatedText(
-              next.title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: p.ink,
-              ),
+                const SizedBox(width: 8),
+                AppStatusBadge(
+                  formatRelativeCountdown(next.startAt.difference(now)),
+                  pill: true,
+                  tone: next.urgent
+                      ? AppStatusTone.danger
+                      : AppStatusTone.accent,
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Wrap(
-              spacing: 10,
+              spacing: 12,
               runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   _formatShortTimeRange(next),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: p.muted),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: p.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
                 if (next.location.isNotEmpty)
-                  Text(
-                    next.location,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: p.muted),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(AppIcons.location, size: 13, color: p.muted),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: AppTruncatedText(
+                          next.location,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: p.muted),
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -492,18 +517,19 @@ class _AgendaStatCell extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$count',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: p.ink,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
             label,
             style: Theme.of(
               context,
             ).textTheme.labelSmall?.copyWith(color: p.muted),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$count',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: p.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
@@ -512,14 +538,24 @@ class _AgendaStatCell extends StatelessWidget {
 }
 
 class _AgendaTimelineRow extends StatelessWidget {
-  const _AgendaTimelineRow({required this.item, required this.now});
+  const _AgendaTimelineRow({
+    required this.item,
+    required this.now,
+    this.showCategoryBadge = true,
+  });
 
   final AgendaItem item;
   final DateTime now;
+  final bool showCategoryBadge;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final ongoing =
+        item.kind != AgendaItemKind.homeworkDue &&
+        !now.isBefore(item.startAt) &&
+        now.isBefore(item.effectiveEndAt);
+    final ended = now.isAfter(item.effectiveEndAt);
     final accent = switch (item.kind) {
       AgendaItemKind.classSession => p.primary,
       AgendaItemKind.homeworkDue => item.urgent ? p.danger : p.documentAccent,
@@ -534,7 +570,7 @@ class _AgendaTimelineRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 48,
+            width: 52,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -542,7 +578,8 @@ class _AgendaTimelineRow extends StatelessWidget {
                   _formatClock(item.startAt),
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: p.ink,
+                    color: ended ? p.muted : p.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 if (item.endAt != null &&
@@ -550,9 +587,10 @@ class _AgendaTimelineRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     _formatClock(item.endAt!),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelSmall?.copyWith(color: p.muted),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: p.muted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ],
@@ -561,9 +599,9 @@ class _AgendaTimelineRow extends StatelessWidget {
           Container(
             width: 3,
             height: 36,
-            margin: const EdgeInsets.only(right: 12, top: 2),
+            margin: const EdgeInsets.only(right: 9, top: 2),
             decoration: BoxDecoration(
-              color: accent,
+              color: ended ? accent.withValues(alpha: 0.35) : accent,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -578,28 +616,29 @@ class _AgendaTimelineRow extends StatelessWidget {
                         item.title,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: p.ink,
+                          color: ended ? p.muted : p.ink,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
+                    if (ongoing) ...[
+                      const SizedBox(width: 8),
+                      const AppStatusBadge(
+                        '进行中',
+                        tone: AppStatusTone.accent,
                       ),
-                      decoration: BoxDecoration(
-                        color: item.urgent ? p.dangerSoft : p.pillMuted,
-                        borderRadius: BorderRadius.circular(6),
+                    ] else if (item.urgent) ...[
+                      const SizedBox(width: 8),
+                      const AppStatusBadge(
+                        '临近',
+                        tone: AppStatusTone.danger,
                       ),
-                      child: Text(
-                        item.urgent ? '临近' : item.kind.label,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: item.urgent ? p.danger : p.muted,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    ] else if (showCategoryBadge) ...[
+                      const SizedBox(width: 8),
+                      AppStatusBadge(
+                        item.kind.label,
+                        tone: AppStatusTone.neutral,
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 if (item.subtitle.isNotEmpty || item.location.isNotEmpty) ...[
@@ -607,13 +646,17 @@ class _AgendaTimelineRow extends StatelessWidget {
                   Wrap(
                     spacing: 12,
                     runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (item.subtitle.isNotEmpty)
-                        Text(
-                          item.subtitle,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodySmall?.copyWith(color: p.muted),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 360),
+                          child: AppTruncatedText(
+                            item.subtitle,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodySmall?.copyWith(color: p.muted),
+                          ),
                         ),
                       if (item.location.isNotEmpty)
                         Row(
@@ -622,7 +665,7 @@ class _AgendaTimelineRow extends StatelessWidget {
                             Icon(AppIcons.location, size: 13, color: p.muted),
                             const SizedBox(width: 3),
                             Flexible(
-                              child: Text(
+                              child: AppTruncatedText(
                                 item.location,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: p.muted),

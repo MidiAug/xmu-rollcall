@@ -14,7 +14,9 @@ import 'package:xmu_rollcall/features/campus_card/campus_card_cashier.dart';
 import 'package:xmu_rollcall/features/campus_card/electricity_provider.dart';
 
 class LifeServicesPage extends ConsumerWidget {
-  const LifeServicesPage({super.key});
+  const LifeServicesPage({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -262,6 +264,84 @@ class LifeServicesPage extends ConsumerWidget {
       ],
     );
 
+    final body = identity.userId == null
+        ? const EmptyHint(icon: AppIcons.person, title: '请先登录')
+        : AppPageViewport(
+            maxWidth: desktop
+                ? AppLayout.workspaceMaxWidth
+                : AppLayout.readingMaxWidth,
+            builder: (context, insets) => ListView(
+              padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+              children: [
+                info!.when(
+                  skipLoadingOnReload: info.hasValue,
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (e, _) => Panel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('暂时无法读取校园卡'),
+                        const SizedBox(height: AppSpace.sm),
+                        Text(
+                          e is FormatException ? e.message : '请检查网络后重试',
+                          style: TextStyle(color: palette.muted),
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        AppButton(
+                          label: '重试',
+                          onPressed: () => notifier!.refresh(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  data: (card) => desktop
+                      ? IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: buildCardHero(card)),
+                              const SizedBox(width: AppSpace.md),
+                              Expanded(child: buildElectricBento()),
+                            ],
+                          ),
+                        )
+                      : buildCardHero(card),
+                ),
+                if (notifier!.warning != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.sm),
+                    child: AppPartialWarningBanner(
+                      message:
+                          '${notifier.warning}${info.valueOrNull == null ? '' : '，显示上次数据'}',
+                    ),
+                  ),
+                if (desktop) ...[
+                  const SizedBox(height: AppSpace.xl),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: cardSection),
+                      const SizedBox(width: AppSpace.lg),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [dormSection, securitySection],
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  cardSection,
+                  dormSection,
+                  securitySection,
+                ],
+              ],
+            ),
+          );
+
+    if (embedded) return body;
+
     return SubpageScaffold(
       title: '生活服务',
       actions: [
@@ -276,81 +356,7 @@ class LifeServicesPage extends ConsumerWidget {
             },
           ),
       ],
-      body: identity.userId == null
-          ? const EmptyHint(icon: AppIcons.person, title: '请先登录')
-          : AppPageViewport(
-              maxWidth: desktop
-                  ? AppLayout.workspaceMaxWidth
-                  : AppLayout.readingMaxWidth,
-              builder: (context, insets) => ListView(
-                padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-                children: [
-                  info!.when(
-                    skipLoadingOnReload: info.hasValue,
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Panel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('暂时无法读取校园卡'),
-                          const SizedBox(height: AppSpace.sm),
-                          Text(
-                            e is FormatException ? e.message : '请检查网络后重试',
-                            style: TextStyle(color: palette.muted),
-                          ),
-                          const SizedBox(height: AppSpace.md),
-                          AppButton(
-                            label: '重试',
-                            onPressed: () => notifier!.refresh(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    data: (card) => desktop
-                        ? IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(child: buildCardHero(card)),
-                                const SizedBox(width: AppSpace.md),
-                                Expanded(child: buildElectricBento()),
-                              ],
-                            ),
-                          )
-                        : buildCardHero(card),
-                  ),
-                  if (notifier!.warning != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpace.sm),
-                      child: Text(
-                        '${notifier.warning}${info.valueOrNull == null ? '' : '，显示上次数据'}',
-                        style: TextStyle(color: palette.muted),
-                      ),
-                    ),
-                  if (desktop) ...[
-                    const SizedBox(height: AppSpace.xl),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: cardSection),
-                        const SizedBox(width: AppSpace.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [dormSection, securitySection],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ] else ...[
-                    cardSection,
-                    dormSection,
-                    securitySection,
-                  ],
-                ],
-              ),
-            ),
+      body: body,
     );
   }
 }

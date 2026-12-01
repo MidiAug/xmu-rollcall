@@ -29,7 +29,9 @@ enum _RepairFilter {
 }
 
 class LogisticsPage extends ConsumerStatefulWidget {
-  const LogisticsPage({super.key});
+  const LogisticsPage({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   ConsumerState<LogisticsPage> createState() => _LogisticsPageState();
@@ -46,8 +48,17 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
         ? null
         : ref.read(logisticsProvider.notifier);
 
-    Future<void> openForm(Widget page) async {
-      final changed = await AppPageRoutes.push<bool>(context, page);
+    Future<void> openForm({
+      required String title,
+      required WidgetBuilder builder,
+    }) async {
+      final changed = await showAppAdaptiveModal<bool>(
+        context: context,
+        title: title,
+        desktopMaxWidth: 580,
+        expandBody: true,
+        builder: builder,
+      );
       if (context.mounted && changed == true) {
         await ref.read(logisticsProvider.notifier).afterMutation();
       }
@@ -66,13 +77,19 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
                 label: '我要报修',
                 icon: AppIcons.add,
                 compact: true,
-                onPressed: () => openForm(const LogisticsRepairForm()),
+                onPressed: () => openForm(
+                  title: '我要报修',
+                  builder: (_) => const LogisticsRepairForm(embedded: true),
+                ),
               ),
               AppButton(
                 label: '意见反馈',
                 kind: AppButtonKind.secondary,
                 compact: true,
-                onPressed: () => openForm(const LogisticsFeedbackForm()),
+                onPressed: () => openForm(
+                  title: '意见反馈',
+                  builder: (_) => const LogisticsFeedbackForm(embedded: true),
+                ),
               ),
               AppButton(
                 label: '全部消息',
@@ -103,7 +120,11 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
                     child: AppButton(
                       label: '我要报修',
                       icon: AppIcons.add,
-                      onPressed: () => openForm(const LogisticsRepairForm()),
+                      onPressed: () => openForm(
+                        title: '我要报修',
+                        builder: (_) =>
+                            const LogisticsRepairForm(embedded: true),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpace.sm),
@@ -111,7 +132,11 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
                     child: AppButton(
                       label: '意见反馈',
                       kind: AppButtonKind.secondary,
-                      onPressed: () => openForm(const LogisticsFeedbackForm()),
+                      onPressed: () => openForm(
+                        title: '意见反馈',
+                        builder: (_) =>
+                            const LogisticsFeedbackForm(embedded: true),
+                      ),
                     ),
                   ),
                 ],
@@ -147,33 +172,37 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
             ],
           );
 
-    return SubpageScaffold(
-      title: '智慧后勤',
-      actions: [
-        if (notifier != null)
-          AppRefreshButton(
+    final refreshAction = notifier != null
+        ? AppRefreshButton(
             tooltip: '更新报修与消息',
             busy: notifier.updating,
             onRefresh: () => notifier.refresh(),
-          ),
-      ],
-      body: identity.userId == null
-          ? const EmptyHint(
-              icon: AppIcons.person,
-              title: '请先登录',
-              detail: '查看本人的报修与后勤消息',
-            )
-          : AppPageViewport(
-              maxWidth: desktop
-                  ? AppLayout.workspaceMaxWidth
-                  : AppLayout.readingMaxWidth,
-              builder: (context, insets) => LayoutBuilder(
-                builder: (context, bounds) {
-                  final wide = desktop && bounds.maxWidth >= 820;
-                  final narrow = bounds.maxWidth < 360;
-                  return ListView(
-                    padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
-                    children: [
+          )
+        : null;
+    final body = identity.userId == null
+        ? const EmptyHint(
+            icon: AppIcons.person,
+            title: '请先登录',
+            detail: '查看本人的报修与后勤消息',
+          )
+        : AppPageViewport(
+            maxWidth: desktop
+                ? AppLayout.workspaceMaxWidth
+                : AppLayout.readingMaxWidth,
+            builder: (context, insets) => LayoutBuilder(
+              builder: (context, bounds) {
+                final wide = desktop && bounds.maxWidth >= 820;
+                final narrow = bounds.maxWidth < 360;
+                return ListView(
+                  padding: insets + EdgeInsets.all(AppSpace.pageXOf(context)),
+                  children: [
+                    if (widget.embedded && refreshAction != null) ...[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: refreshAction,
+                      ),
+                      const SizedBox(height: AppSpace.xs),
+                    ],
                       data!.when(
                         skipLoadingOnReload: data.hasValue,
                         loading: () => Column(
@@ -676,7 +705,12 @@ class _LogisticsPageState extends ConsumerState<LogisticsPage> {
                   );
                 },
               ),
-            ),
+            );
+    if (widget.embedded) return body;
+    return SubpageScaffold(
+      title: '智慧后勤',
+      actions: [?refreshAction],
+      body: body,
     );
   }
 }
