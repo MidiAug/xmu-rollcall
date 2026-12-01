@@ -8,6 +8,7 @@ import 'package:xmu_rollcall/app/chrome.dart';
 import 'package:xmu_rollcall/core/theme/app_tokens.dart';
 import 'package:xmu_rollcall/features/auth/auth_controller.dart';
 import 'package:xmu_rollcall/features/rollcall/rollcall_account.dart';
+import 'gpa_simulator_page.dart';
 import 'grade_models.dart';
 import 'grade_providers.dart';
 
@@ -46,6 +47,19 @@ class _GpaPageState extends ConsumerState<GpaPage> {
     return SubpageScaffold(
       title: 'GPA 计算器',
       actions: [
+        if (auth.isSignedIn && data?.hasValue == true)
+          AppIconButton(
+            key: const ValueKey('gpa-simulator-entry'),
+            tooltip: '模拟试算',
+            icon: const Icon(AppIcons.calculator, size: 18),
+            onPressed: () => AppPageRoutes.push(
+              context,
+              GpaSimulatorPage(
+                initialExcludeGeneral: _excludeGeneral,
+                initialExcludedIds: Set<String>.from(_excluded),
+              ),
+            ),
+          ),
         AppActionMenu<String>(
           tooltip: '更多 GPA 操作',
           selectedValue: _excludeGeneral ? 'exclude-general' : null,

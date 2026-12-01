@@ -396,7 +396,7 @@ void main() {
       );
       expect(grading.size.width, closeTo(map.size.width, 0.1));
       expect(grading.size.height, closeTo(map.size.height, 0.1));
-      expect(grading.bottom, lessThan(771));
+      expect(grading.bottom, lessThan(1100));
       await captureDesktopUi(tester, 'gray-directory-shell-$dark');
       expect(tester.takeException(), isNull);
     });

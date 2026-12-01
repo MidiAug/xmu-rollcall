@@ -16,6 +16,12 @@ abstract final class AppIcons {
   static const serviceClassrooms = CupertinoIcons.building_2_fill;
   static const serviceLogistics = CupertinoIcons.wrench_fill;
   static const serviceStudyResources = CupertinoIcons.collections_solid;
+  static const serviceAgenda = CupertinoIcons.clock_fill;
+  static const serviceNotices = CupertinoIcons.bell_fill;
+  static const serviceShuttle = CupertinoIcons.bus;
+  static const serviceCourseware = CupertinoIcons.folder_fill;
+  static const serviceFinance = CupertinoIcons.money_yen_circle_fill;
+  static const serviceStudentAffairs = CupertinoIcons.briefcase_fill;
   static const upload = CupertinoIcons.arrow_up_doc;
   static const externalLink = CupertinoIcons.arrow_up_right;
   static const archive = CupertinoIcons.archivebox;

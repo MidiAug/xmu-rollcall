@@ -96,6 +96,16 @@ abstract final class CachePolicy {
   static const studyResourcesFreshFor = Duration(hours: 24);
   static const studyRepoTreeFreshFor = Duration(hours: 24);
   static const announcementCheckInterval = Duration(hours: 1);
+  static const campusNoticesFreshFor = Duration(minutes: 30);
+  static const coursewareFreshFor = Duration(minutes: 20);
+  static const financeFreshFor = Duration(minutes: 30);
+
+  /// Adaptive freshness for XMUXG student affairs processes and todos:
+  /// active applications or pending todos re-check every 5m; idle accounts relax to 20m.
+  static Duration studentAffairsFreshFor({required bool hasActiveItems}) =>
+      hasActiveItems
+      ? const Duration(minutes: 5)
+      : const Duration(minutes: 20);
 }
 
 enum EnsureFreshReason { appear, pullToRefresh, manualCourse }

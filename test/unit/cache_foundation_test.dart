@@ -83,6 +83,9 @@ void main() {
           'grades_v1_',
           'exams_v1_',
           'academic_progress_v1_',
+          'courseware_v1_',
+          'finance_v1_',
+          'student_affairs_v1_',
         ]),
       );
       expect(prefixes, isNot(contains('term_start_v1_')));

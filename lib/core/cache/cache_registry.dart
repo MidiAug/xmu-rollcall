@@ -24,6 +24,10 @@ enum CacheDomain {
   lifeService,
   studyResources,
   announcements,
+  campusNotices,
+  courseware,
+  finance,
+  studentAffairs,
   subpageSession,
 }
 
@@ -103,6 +107,31 @@ abstract final class CacheRegistry {
       label: '应用公告',
       // Dismissed announcement revisions (`announcements_prefs_v1_`) are excluded.
       diskKeyPrefixes: ['announcements_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.campusNotices,
+      id: 'campus_notices',
+      label: '校内通知',
+      // User subscription preferences (`campus_notices_prefs_v1_`) are excluded.
+      diskKeyPrefixes: ['campus_notices_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.courseware,
+      id: 'courseware',
+      label: '畅课课件与公告',
+      diskKeyPrefixes: ['courseware_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.finance,
+      id: 'finance',
+      label: '财务缴费',
+      diskKeyPrefixes: ['finance_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.studentAffairs,
+      id: 'student_affairs',
+      label: '学工办事',
+      diskKeyPrefixes: ['student_affairs_v1_'],
     ),
     CacheDomainDescriptor(
       domain: CacheDomain.schedule,

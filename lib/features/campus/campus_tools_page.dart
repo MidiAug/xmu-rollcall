@@ -19,7 +19,14 @@ import 'package:xmu_rollcall/features/grades/gpa_page.dart';
 import 'package:xmu_rollcall/features/exams/exam_page.dart';
 import 'package:xmu_rollcall/features/homework/homework_providers.dart';
 import 'package:xmu_rollcall/features/location/account_campus_atlas_page.dart';
+import 'package:xmu_rollcall/features/agenda/agenda_nudge_bar.dart';
+import 'package:xmu_rollcall/features/agenda/agenda_page.dart';
+import 'package:xmu_rollcall/features/courseware/courseware_page.dart';
+import 'package:xmu_rollcall/features/finance/finance_page.dart';
 import 'package:xmu_rollcall/features/lifestyle/life_services_page.dart';
+import 'package:xmu_rollcall/features/notices/notices_page.dart';
+import 'package:xmu_rollcall/features/shuttle/shuttle_page.dart';
+import 'package:xmu_rollcall/features/student_affairs/student_affairs_page.dart';
 import 'package:xmu_rollcall/features/study_resources/study_resources_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_grading_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_widgets.dart';
@@ -115,6 +122,33 @@ List<CampusTool> get campusTools => <CampusTool>[
     page: (_) => const StudyResourcesPage(),
   ),
   CampusTool(
+    id: 'agenda',
+    title: '日程与 DDL',
+    description: '课表作业考试汇总与日历导出',
+    icon: AppIcons.serviceAgenda,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.primary,
+    page: (_) => const AgendaPage(),
+  ),
+  CampusTool(
+    id: 'notices',
+    title: '校内通知',
+    description: '校院公开通知聚合与订阅',
+    icon: AppIcons.serviceNotices,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.amber,
+    page: (_) => const NoticesPage(),
+  ),
+  CampusTool(
+    id: 'courseware',
+    title: '课件与公告',
+    description: '畅课课程资料、讲义与公告',
+    icon: AppIcons.serviceCourseware,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.teal,
+    page: (_) => const CoursewarePage(),
+  ),
+  CampusTool(
     id: 'life-services',
     title: '生活服务',
     description: '校园卡、账单与宿舍电费',
@@ -143,6 +177,24 @@ List<CampusTool> get campusTools => <CampusTool>[
     page: (_) => const LogisticsPage(),
   ),
   CampusTool(
+    id: 'finance',
+    title: '财务缴费',
+    description: '学宿费待缴、已缴记录与交易流水',
+    icon: AppIcons.serviceFinance,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.amber,
+    page: (_) => const FinancePage(),
+  ),
+  CampusTool(
+    id: 'student-affairs',
+    title: '学工办事',
+    description: '我的申请进度、待办与快捷服务',
+    icon: AppIcons.serviceStudentAffairs,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.primary,
+    page: (_) => const StudentAffairsPage(),
+  ),
+  CampusTool(
     id: 'campus-map',
     title: '校园地图',
     description: '三校区楼宇与地点',
@@ -150,6 +202,15 @@ List<CampusTool> get campusTools => <CampusTool>[
     group: CampusToolGroup.campus,
     tone: AppServiceTone.emerald,
     page: (_) => const AccountCampusAtlasPage(),
+  ),
+  CampusTool(
+    id: 'shuttle',
+    title: '跨校区班车',
+    description: '思明翔安路线与下一班倒计时',
+    icon: AppIcons.serviceShuttle,
+    group: CampusToolGroup.campus,
+    tone: AppServiceTone.teal,
+    page: (_) => const ShuttlePage(),
   ),
   CampusTool(
     id: 'campus-guides',
@@ -294,6 +355,7 @@ class _CampusToolsPageState extends ConsumerState<CampusToolsPage>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            const AgendaNudgeBar(),
                             // 生活服务余额摘要在触屏目录保留完整读数。
                             if (touch)
                               for (final tool in tools.where(

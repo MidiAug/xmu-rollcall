@@ -9,6 +9,7 @@
 | [助教作业评分](homework-grading.md) | 作业、学生、提交记录、保存评分、导出、修改历史及选择学生打包下载 | 客户端已实现；虚构数据的 HTTP/页面回归，未执行真实课程批量评分 |
 | [评分接口证据清单](homework-grading-evidence.json) | 方法、参数化路径、查询参数名、响应状态及字段类型 | 从两份抓包提取；不包含原始字段值 |
 | [全班最终成绩证据](homework-final-grades-evidence.json) | homework-scores非空111行的字段类型与关联检查 | 新增抓包离线提取；不包含真实学生或分数 |
+| [课件与课程公告](courseware-and-bulletins.md) | 课程公告、章节模块、学习活动课件与附件下载重定向 | 本研双账号只读核验 HTTP 200 / 302；不含真实课程或正文 |
 
 ## 资料边界
 

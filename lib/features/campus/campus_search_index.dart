@@ -19,6 +19,13 @@ import 'package:xmu_rollcall/features/monitor/monitor_page.dart';
 import 'package:xmu_rollcall/features/settings/courses_page.dart';
 import 'package:xmu_rollcall/features/settings/notification_settings_page.dart';
 import 'package:xmu_rollcall/features/settings/settings_assist_page.dart';
+import 'package:xmu_rollcall/features/agenda/agenda_page.dart';
+import 'package:xmu_rollcall/features/courseware/courseware_page.dart';
+import 'package:xmu_rollcall/features/finance/finance_page.dart';
+import 'package:xmu_rollcall/features/grades/gpa_simulator_page.dart';
+import 'package:xmu_rollcall/features/notices/notices_page.dart';
+import 'package:xmu_rollcall/features/shuttle/shuttle_page.dart';
+import 'package:xmu_rollcall/features/student_affairs/student_affairs_page.dart';
 import 'package:xmu_rollcall/features/study_resources/study_repo_browser_page.dart';
 import 'package:xmu_rollcall/features/study_resources/study_resource_catalog.dart';
 import 'package:xmu_rollcall/features/study_resources/study_resources_page.dart';
@@ -62,6 +69,22 @@ List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
     page: (_) => const LogisticsPage(),
   ),
   CampusSearchEntry(
+    '财务缴费',
+    '学宿费待缴、已缴记录与银行交易流水',
+    '财务 缴费 学费 住宿费 欠费 账单 电子票据 银行交易 cwcxsjf',
+    AppIcons.serviceFinance,
+    page: (_) => const FinancePage(),
+    help: '只读查询当前应缴费用、历史已交费记录与银行交易流水；实际缴费与电子票据查看跳转官方缴费平台。',
+  ),
+  CampusSearchEntry(
+    '学工办事',
+    '我的申请进度、待办事项与快捷服务',
+    '学工 办事 申请 审批 进度 待办 消息盒子 勤工助学 心理预约 i签到 xmuxg',
+    AppIcons.serviceStudentAffairs,
+    page: (_) => const StudentAffairsPage(),
+    help: '连接学工平台查看本人提交的申请审批进度、待办任务与可见服务入口，支持直达消息盒子。',
+  ),
+  CampusSearchEntry(
     '培养完成情况',
     '本研要求学分与完成进度',
     '培养完成 学业完成 学分进度 毕业学分 已获学分 尚缺学分',
@@ -83,6 +106,46 @@ List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
     AppIcons.serviceStudyResources,
     page: (_) => const StudyResourcesPage(),
     help: '汇集厦大社区维护的开源学习资料仓库，支持按学院/专业优先推荐、内置目录树浏览与加速打开下载。',
+  ),
+  CampusSearchEntry(
+    '日程与 DDL',
+    '课表、作业、考试统一时间轴与 ICS 导出',
+    '日程 DDL 截止时间 时间轴 日历 导出 ICS 待办 近期安排',
+    AppIcons.serviceAgenda,
+    page: (_) => const AgendaPage(),
+    help: '纯本地聚合已有课表、作业、考试与电费提醒，不增加额外请求，支持导出标准 .ics 日历文件。',
+  ),
+  CampusSearchEntry(
+    '校内通知',
+    '教务处、研究生院、学生处与本院公告聚合',
+    '通知 公告 教务处 研究生院 学生处 学院 评教 奖学金 离留校 医保 开题',
+    AppIcons.serviceNotices,
+    page: (_) => const NoticesPage(),
+    help: '按学籍自动订阅对应校级与学院公开通知源，桌面支持双栏阅读正文与跳转原文。',
+  ),
+  CampusSearchEntry(
+    '课件与公告',
+    '畅课课程课件、章节资料与课程公告',
+    '课件 资料 课程公告 讲义 PPT PDF 附件 下载 畅课 TronClass',
+    AppIcons.serviceCourseware,
+    page: (_) => const CoursewarePage(),
+    help: '复用畅课会话按课程查看章节课件与课程公告，支持搜索、在线预览与允许下载的文件保存。',
+  ),
+  CampusSearchEntry(
+    '跨校区班车',
+    '思明与翔安校区班车路线、站序与倒计时',
+    '班车 校车 思明 翔安 东区线 前埔线 时刻表 倒计时 出行 交通',
+    AppIcons.serviceShuttle,
+    page: (_) => const ShuttlePage(),
+    help: '查看思明与翔安往返参考班次、下一班倒计时、站点序列及学生乘车须知。',
+  ),
+  CampusSearchEntry(
+    'GPA 模拟试算',
+    '模拟重修改分与新增预计课程的绩点变化',
+    'GPA 模拟 试算 绩点预测 重修 保研 成绩模拟',
+    AppIcons.calculator,
+    page: (_) => const GpaSimulatorPage(),
+    help: '沿用当前账号的本研绩点口径，支持临时修改已有课程或添加预计课程对比 GPA 增量。',
   ),
   for (final repo in studyResourceCatalog)
     CampusSearchEntry(
