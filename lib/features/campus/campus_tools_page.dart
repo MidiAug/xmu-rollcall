@@ -20,6 +20,7 @@ import 'package:xmu_rollcall/features/exams/exam_page.dart';
 import 'package:xmu_rollcall/features/homework/homework_providers.dart';
 import 'package:xmu_rollcall/features/location/account_campus_atlas_page.dart';
 import 'package:xmu_rollcall/features/lifestyle/life_services_page.dart';
+import 'package:xmu_rollcall/features/study_resources/study_resources_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_grading_page.dart';
 import 'package:xmu_rollcall/features/ta_grading/ta_widgets.dart';
 
@@ -103,6 +104,15 @@ List<CampusTool> get campusTools => <CampusTool>[
     group: CampusToolGroup.academic,
     tone: AppServiceTone.teal,
     page: (_) => const CampusCalendarPage(),
+  ),
+  CampusTool(
+    id: 'study-resources',
+    title: '学习资料',
+    description: '开源课程笔记、真题与模板',
+    icon: AppIcons.serviceStudyResources,
+    group: CampusToolGroup.academic,
+    tone: AppServiceTone.indigo,
+    page: (_) => const StudyResourcesPage(),
   ),
   CampusTool(
     id: 'life-services',

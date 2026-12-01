@@ -22,6 +22,8 @@ enum CacheDomain {
   exams,
   academicProgress,
   lifeService,
+  studyResources,
+  announcements,
   subpageSession,
 }
 
@@ -87,6 +89,20 @@ abstract final class CacheRegistry {
       id: 'life_service',
       label: '生活服务摘要',
       diskKeyPrefixes: ['life_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.studyResources,
+      id: 'study_resources',
+      label: '学习资料',
+      // User favorites and mirror preferences (`study_resources_prefs_v1_`) are excluded.
+      diskKeyPrefixes: ['study_resources_v1_'],
+    ),
+    CacheDomainDescriptor(
+      domain: CacheDomain.announcements,
+      id: 'announcements',
+      label: '应用公告',
+      // Dismissed announcement revisions (`announcements_prefs_v1_`) are excluded.
+      diskKeyPrefixes: ['announcements_v1_'],
     ),
     CacheDomainDescriptor(
       domain: CacheDomain.schedule,

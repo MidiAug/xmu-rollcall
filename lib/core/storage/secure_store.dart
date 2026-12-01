@@ -29,6 +29,11 @@ class SecureStore {
   /// Prefix for assist session cookie blobs (`assist_session_cookies_<userId>`).
   static const assistSessionCookiePrefix = 'assist_session_cookies_';
 
+  /// Optional GitHub OAuth / PAT binding (secure storage only, never logged).
+  static const keyGithubAccessToken = 'github_access_token';
+  static const keyGithubLogin = 'github_login';
+  static const keyGithubAvatarUrl = 'github_avatar_url';
+
   Future<String?> read(String key) => _backend.read(key);
 
   Future<void> write(String key, String value) => _backend.write(key, value);

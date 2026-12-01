@@ -93,6 +93,9 @@ abstract final class CachePolicy {
   static const classroomsFreshFor = Duration(minutes: 5);
   static const lecturesFreshFor = Duration(minutes: 15);
   static const lectureRequirementFreshFor = Duration(days: 7);
+  static const studyResourcesFreshFor = Duration(hours: 24);
+  static const studyRepoTreeFreshFor = Duration(hours: 24);
+  static const announcementCheckInterval = Duration(hours: 1);
 }
 
 enum EnsureFreshReason { appear, pullToRefresh, manualCourse }

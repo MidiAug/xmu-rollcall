@@ -21,6 +21,7 @@ import 'package:xmu_rollcall/features/monitor/monitor_controller.dart';
 import 'package:xmu_rollcall/features/monitor/monitor_notice.dart';
 import 'package:xmu_rollcall/features/rollcall/rollcall_account.dart';
 import 'package:xmu_rollcall/features/settings/settings_page.dart';
+import 'package:xmu_rollcall/features/announcements/announcement_foreground_prompt.dart';
 import 'package:xmu_rollcall/features/update/app_update_controller.dart';
 import 'package:xmu_rollcall/features/update/app_update_foreground_prompt.dart';
 import 'package:xmu_rollcall/platform/android_monitor_shell.dart';
@@ -121,6 +122,11 @@ class _XmuRollcallAppState extends ConsumerState<XmuRollcallApp>
     );
 
     app = AppUpdateForegroundPrompt(
+      navigatorKey: _rootNavigatorKey,
+      child: app,
+    );
+
+    app = AnnouncementForegroundPrompt(
       navigatorKey: _rootNavigatorKey,
       child: app,
     );

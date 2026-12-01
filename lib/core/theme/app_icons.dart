@@ -15,6 +15,7 @@ abstract final class AppIcons {
   static const serviceLectures = CupertinoIcons.mic_fill;
   static const serviceClassrooms = CupertinoIcons.building_2_fill;
   static const serviceLogistics = CupertinoIcons.wrench_fill;
+  static const serviceStudyResources = CupertinoIcons.collections_solid;
   static const upload = CupertinoIcons.arrow_up_doc;
   static const externalLink = CupertinoIcons.arrow_up_right;
   static const archive = CupertinoIcons.archivebox;
@@ -91,6 +92,9 @@ abstract final class AppIcons {
   static const notification = CupertinoIcons.bell;
   static const data = CupertinoIcons.chart_pie;
   static const download = CupertinoIcons.arrow_down_doc;
+  static const folder = CupertinoIcons.folder;
+  static const star = CupertinoIcons.star;
+  static const starFill = CupertinoIcons.star_fill;
   static const sun = CupertinoIcons.sun_max;
   static const moon = CupertinoIcons.moon;
   static const desktop = CupertinoIcons.desktopcomputer;

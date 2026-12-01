@@ -19,6 +19,9 @@ import 'package:xmu_rollcall/features/monitor/monitor_page.dart';
 import 'package:xmu_rollcall/features/settings/courses_page.dart';
 import 'package:xmu_rollcall/features/settings/notification_settings_page.dart';
 import 'package:xmu_rollcall/features/settings/settings_assist_page.dart';
+import 'package:xmu_rollcall/features/study_resources/study_repo_browser_page.dart';
+import 'package:xmu_rollcall/features/study_resources/study_resource_catalog.dart';
+import 'package:xmu_rollcall/features/study_resources/study_resources_page.dart';
 
 class CampusSearchEntry {
   const CampusSearchEntry(
@@ -73,6 +76,22 @@ List<CampusSearchEntry> campusSearchFeatures(int? scope) => [
     AppIcons.serviceGuides,
     page: (_) => const CampusGuidesPage(),
   ),
+  CampusSearchEntry(
+    '学习资料',
+    '开源课程笔记、历年真题与论文模板',
+    '学习资料 开源 课程资料 往年卷 试卷 笔记 课件 软工 计科 XMU_SeLearning XMU-Helper LaTeX 模板',
+    AppIcons.serviceStudyResources,
+    page: (_) => const StudyResourcesPage(),
+    help: '汇集厦大社区维护的开源学习资料仓库，支持按学院/专业优先推荐、内置目录树浏览与加速打开下载。',
+  ),
+  for (final repo in studyResourceCatalog)
+    CampusSearchEntry(
+      repo.title,
+      '${repo.departmentLabel} ${repo.fullName}',
+      repo.searchText,
+      AppIcons.serviceStudyResources,
+      page: (_) => StudyRepoBrowserPage(item: repo),
+    ),
   CampusSearchEntry(
     '学年校历',
     '学期安排与教学周',
